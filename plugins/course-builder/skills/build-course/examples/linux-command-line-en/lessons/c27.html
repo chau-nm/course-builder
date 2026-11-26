@@ -1,0 +1,329 @@
+<p>Chapter 26 left us with a question: how can <code>sys_info_page</code> <b>adapt to the privileges of whoever runs it</b>? For root, it should report the disk usage of every home directory; for an ordinary user, only that user's own directory. To do that, the script has to "change direction" based on the result of a test. In programming, this is called <b>branching</b>.</p>
+<p>Chapter 27 introduces the <code>if</code> command, but more importantly it explains the <b>real mechanism</b> behind it: the <b>exit status</b>. This is where bash differs sharply from the programming languages you may know, and misunderstanding it is the root of a great many bugs. The chapter then covers three ways to write conditions (<code>test</code>/<code>[ ]</code>, <code>[[ ]]</code>, <code>(( ))</code>), how to combine conditions, and the two control operators <code>&amp;&amp;</code> and <code>||</code>.</p>
+
+<h4>1. What is branching?</h4>
+<p>Let's write the logic in "pseudocode", a made-up program language meant for human readers:</p>
+<pre><code>X = 5
+If X = 5, then:
+    Say "X equals 5."
+Otherwise:
+    Say "X is not equal to 5."</code></pre>
+<p>Depending on the condition "Is X equal to 5?", the program does one of two things. In the shell:</p>
+<pre><code>x=5
+if [ $x = 5 ]; then
+    echo "x equals 5."
+else
+    echo "x does not equal 5."
+fi</code></pre>
+<p>You can also type it straight at the command line as a single line:</p>
+<pre><code><span class="p">$ </span>x=5
+<span class="p">$ </span>if [ $x = 5 ]; then echo "equals 5"; else echo "does not equal 5"; fi
+equals 5
+<span class="p">$ </span>x=0
+<span class="p">$ </span>if [ $x = 5 ]; then echo "equals 5"; else echo "does not equal 5"; fi
+does not equal 5</code></pre>
+<p>The full syntax of <code>if</code>:</p>
+<pre><code>if commands; then
+    commands
+[elif commands; then
+    commands...]
+[else
+    commands]
+fi</code></pre>
+<p>The parts in square brackets are optional. <code>elif</code> is short for "else if" and can be repeated as many times as needed. The closing keyword is <code>fi</code> (<code>if</code> spelled backward). Notice that what follows <code>if</code> is not "a condition" but <b>"commands"</b>. To understand why, you need to know how the shell judges whether a command succeeded or failed.</p>
+
+<h4>2. Exit status: every command "reports" its result</h4>
+<p>When it finishes, every command (including the scripts and functions you write) hands the system a number called its <b>exit status</b>: an integer from 0 to 255. By convention, <b>0 means success</b> and <b>any other value means failure</b>. The special parameter <code>$?</code> holds the exit status of the command that just ran:</p>
+<pre><code><span class="p">$ </span>ls -d /usr/bin
+/usr/bin
+<span class="p">$ </span>echo $?
+0
+<span class="p">$ </span>ls -d /bin/usr
+ls: cannot access /bin/usr: No such file or directory
+<span class="p">$ </span>echo $?
+2</code></pre>
+<p>Why is "success" 0, the opposite of the usual habit of 1 = true? Because there is <b>only one way to succeed</b> but <b>many ways to fail</b>. Nonzero values are used to tell kinds of errors apart: <code>ls</code> returns 2 on a serious error, <code>grep</code> returns 1 when it finds nothing and 2 on a real error, and <code>command not found</code> is 127. Many simple commands just return 1 on any error. The <code>man</code> pages of many commands have an "EXIT STATUS" section explaining the codes. But <b>0 always means success</b>.</p>
+<p>Bash has two extremely simple builtins that do nothing except return an exit status: <code>true</code> always succeeds (0) and <code>false</code> always fails (1):</p>
+<pre><code><span class="p">$ </span>true;  echo $?
+0
+<span class="p">$ </span>false; echo $?
+1</code></pre>
+
+<h4>3. What does <code>if</code> really do?</h4>
+<p>This is the key point of the whole chapter: <b><code>if</code> does not evaluate a true/false expression</b>. It <b>runs a command</b> and looks at its <b>exit status</b>. On success (0) it takes the <code>then</code> branch; on failure it goes to <code>elif</code>/<code>else</code>.</p>
+<pre><code><span class="p">$ </span>if true; then echo "It's true."; fi
+It's true.
+<span class="p">$ </span>if false; then echo "It's true."; fi
+<span class="p">$ </span></code></pre>
+<p>If <code>if</code> is followed by a list of commands, only the <b>last command</b> decides:</p>
+<pre><code><span class="p">$ </span>if false; true; then echo "It's true."; fi
+It's true.
+<span class="p">$ </span>if true; false; then echo "It's true."; fi
+<span class="p">$ </span></code></pre>
+<pre class="diagram"><code>   if  COMMAND ; then  A ; else  B ; fi
+        │
+        ▼
+   run COMMAND  ──►  exit status = ?
+                       │
+              ┌────────┴────────┐
+            = 0               ≠ 0
+         (success)         (failure)
+              │                 │
+              ▼                 ▼
+           run A             run B</code></pre>
+<p>The practical consequence: any command can serve as a condition. For example, <code>if grep -q root /etc/passwd; then …</code> branches on whether <code>grep</code> found a match, with no <code>[ ]</code> needed at all.</p>
+
+<h4>4. <code>test</code> and <code>[ ]</code>: a command built for testing</h4>
+<p>So what is <code>[ $x = 5 ]</code> in the first example? It is the <b><code>test</code></b> command, the command used with <code>if</code> most often. It has two equivalent forms:</p>
+<pre><code>test expression
+[ expression ]</code></pre>
+<p><code>test</code> evaluates the expression: if it is true, it returns exit status 0; if false, 1. The second form looks like special syntax, but <code>[</code> is actually <b>the name of a command</b> (there is even a file <code>/usr/bin/[</code>), and <code>]</code> is just the final argument this command requires. Knowing this immediately explains why the spaces are mandatory:</p>
+<pre class="diagram"><code>  [ "$x" = 5 ]
+  │  │    │ │ └── argument 4: "]"  (required)
+  │  │    │ └──── argument 3: "5"
+  │  │    └────── argument 2: "="
+  │  └─────────── argument 1: the value of x
+  └────────────── command name: "["
+
+  [$x = 5]  →  the shell looks for a command named "[5" → command not found</code></pre>
+<p>Because <code>[</code> is an ordinary command, all of its arguments go through shell expansion <b>before</b> <code>[</code> receives them. This is the source of many of the bugs described later.</p>
+
+<h4>5. The three groups of <code>test</code> expressions</h4>
+<p><b>File expressions</b>, the most commonly used ones:</p>
+<div class="tbl"><table>
+<tr><th>Expression</th><th>True if</th></tr>
+<tr><td><code>-e file</code></td><td>the file exists</td></tr>
+<tr><td><code>-f file</code></td><td>it exists and is a regular file</td></tr>
+<tr><td><code>-d file</code></td><td>it exists and is a directory</td></tr>
+<tr><td><code>-L file</code></td><td>it is a symbolic link</td></tr>
+<tr><td><code>-r</code> / <code>-w</code> / <code>-x file</code></td><td>the current user can read / write / execute it</td></tr>
+<tr><td><code>-s file</code></td><td>it exists and its size is greater than 0</td></tr>
+<tr><td><code>f1 -nt f2</code> / <code>f1 -ot f2</code></td><td>f1 is newer / older than f2</td></tr>
+<tr><td><code>f1 -ef f2</code></td><td>both names point to the same file (same inode, hard link)</td></tr>
+<tr><td><code>-t fd</code></td><td>file descriptor fd is connected to a terminal (tells you whether stdin/stdout is redirected)</td></tr>
+</table></div>
+<p>The book also lists expressions for device files (<code>-b</code>, <code>-c</code>), named pipes (<code>-p</code>), sockets (<code>-S</code>), the setuid/setgid/sticky bits (<code>-u</code>, <code>-g</code>, <code>-k</code>), and ownership (<code>-O</code>, <code>-G</code>). A demonstration script:</p>
+<pre><code>#!/bin/bash
+<span class="c"># test-file: Evaluate the status of a file</span>
+FILE=~/.bashrc
+if [ -e "$FILE" ]; then
+    if [ -f "$FILE" ]; then
+        echo "$FILE is a regular file."
+    fi
+    if [ -d "$FILE" ]; then
+        echo "$FILE is a directory."
+    fi
+    if [ -r "$FILE" ]; then
+        echo "$FILE is readable."
+    fi
+    if [ -w "$FILE" ]; then
+        echo "$FILE is writable."
+    fi
+    if [ -x "$FILE" ]; then
+        echo "$FILE is executable/searchable."
+    fi
+else
+    echo "$FILE does not exist"
+    exit 1
+fi
+exit</code></pre>
+<p>Two details in this script are worth learning:</p>
+<ul>
+<li><b><code>"$FILE"</code> is in double quotes.</b> It isn't required, but it is a defensive measure: if the variable is empty, <code>[ -e $FILE ]</code> becomes <code>[ -e ]</code>, and <code>test</code> treats <code>-e</code> as an ordinary string rather than an operator, giving a wrong result. With double quotes, the operator always has a string to go with it, even if that string is empty.</li>
+<li><b>The <code>exit</code> command.</b> <code>exit</code> accepts an optional argument and uses it as the exit status of the <b>script</b>. Without an argument, the default is the exit status of the last command run. Thanks to <code>exit 1</code>, the script tells its caller that it failed when the file does not exist. Another script could then use this script in an <code>if</code>. The final <code>exit</code> line is just a formality, since the script ends on its own when it reaches the end of the file.</li>
+</ul>
+<p>Functions return an exit status the same way, using <code>return n</code>. To turn the script above into a <code>test_file</code> function to embed in a larger program, just change <code>exit 1</code> to <code>return 1</code>. Note that <code>exit</code> inside a function ends the <b>whole script</b>, not just the function.</p>
+
+<p><b>String expressions:</b></p>
+<div class="tbl"><table>
+<tr><th>Expression</th><th>True if</th></tr>
+<tr><td><code>string</code> · <code>-n string</code></td><td>the string is not empty</td></tr>
+<tr><td><code>-z string</code></td><td>the string is empty</td></tr>
+<tr><td><code>s1 = s2</code> · <code>s1 == s2</code></td><td>the two strings are equal</td></tr>
+<tr><td><code>s1 != s2</code></td><td>they are different</td></tr>
+<tr><td><code>s1 \&gt; s2</code> · <code>s1 \&lt; s2</code></td><td>s1 sorts after / before s2 in dictionary order</td></tr>
+</table></div>
+<div class="warn">With <code>test</code>/<code>[ ]</code>, the <code>&gt;</code> and <code>&lt;</code> operators <b>must</b> be quoted or escaped with <code>\</code>. Otherwise the shell treats them as <b>redirection</b>: <code>[ "$a" &gt; "$b" ]</code> creates (or overwrites) a file named after the value of <code>$b</code>, and always returns "true". The consequences can be nasty.</div>
+<p>The book's example evaluates an answer:</p>
+<pre><code>#!/bin/bash
+<span class="c"># test-string: evaluate the value of a string</span>
+ANSWER=maybe
+if [ -z "$ANSWER" ]; then
+    echo "There is no answer." &gt;&amp;2
+    exit 1
+fi
+if [ "$ANSWER" = "yes" ]; then
+    echo "The answer is YES."
+elif [ "$ANSWER" = "no" ]; then
+    echo "The answer is NO."
+elif [ "$ANSWER" = "maybe" ]; then
+    echo "The answer is MAYBE."
+else
+    echo "The answer is UNKNOWN."
+fi</code></pre>
+<p>Note the <code>&gt;&amp;2</code>: the error message is sent to <b>stderr</b> instead of stdout. This is the "right" way to do it: if the user redirects the script's output to a file, the error message still shows up on the screen instead of getting mixed into the data.</p>
+
+<p><b>Integer expressions:</b> <code>-eq</code> (equal), <code>-ne</code> (not equal), <code>-lt</code> (less than), <code>-le</code> (less than or equal), <code>-gt</code> (greater than), <code>-ge</code> (greater than or equal). Why not use <code>=</code> and <code>&lt;</code>? Because <code>=</code> compares <b>strings</b> (<code>"05" = "5"</code> is false, but <code>05 -eq 5</code> is true), and <code>&lt;</code> is redirection.</p>
+<pre><code>#!/bin/bash
+<span class="c"># test-integer: evaluate the value of an integer.</span>
+INT=-5
+if [ -z "$INT" ]; then
+    echo "INT is empty." &gt;&amp;2
+    exit 1
+fi
+if [ $INT -eq 0 ]; then
+    echo "INT is zero."
+else
+    if [ $INT -lt 0 ]; then
+        echo "INT is negative."
+    else
+        echo "INT is positive."
+    fi
+    if [ $((INT % 2)) -eq 0 ]; then
+        echo "INT is even."
+    else
+        echo "INT is odd."
+    fi
+fi</code></pre>
+<p>A trick for checking even/odd: the <b>remainder</b> operator <code>%</code>. A number whose remainder when divided by 2 is 0 is even.</p>
+
+<h4>6. <code>[[ ]]</code>: the modern version of <code>test</code></h4>
+<p>Bash has a <b>compound command</b> that serves as an upgraded replacement for <code>test</code>: <code>[[ expression ]]</code>. It supports every <code>test</code> expression, plus two important features.</p>
+<p><b>Regex matching with <code>=~</code>.</b> The <code>test-integer</code> script above breaks if <code>INT</code> contains anything other than an integer. Use an extended regex (chapter 19) to check first:</p>
+<pre><code>#!/bin/bash
+<span class="c"># test-integer2: evaluate the value of an integer.</span>
+INT=-5
+if [[ "$INT" =~ ^-?[0-9]+$ ]]; then
+    if [ $INT -eq 0 ]; then
+        echo "INT is zero."
+    else
+        if [ $INT -lt 0 ]; then
+            echo "INT is negative."
+        else
+            echo "INT is positive."
+        fi
+        if [ $((INT % 2)) -eq 0 ]; then
+            echo "INT is even."
+        else
+            echo "INT is odd."
+        fi
+    fi
+else
+    echo "INT is not an integer." &gt;&amp;2
+    exit 1
+fi</code></pre>
+<p>The regex <code>^-?[0-9]+$</code> means: from the start of the string, an optional minus sign, then one or more digits, up to the end of the string. It also rules out the empty string. This is the <b>input validation</b> technique you will use a lot from chapter 28 on.</p>
+<p><b>Wildcard pattern matching with <code>==</code>.</b> Inside <code>[[ ]]</code>, the right-hand side of <code>==</code> is treated as a pathname pattern:</p>
+<pre><code><span class="p">$ </span>FILE=foo.bar
+<span class="p">$ </span>if [[ $FILE == foo.* ]]; then
+&gt; echo "$FILE matches pattern 'foo.*'"
+&gt; fi
+foo.bar matches pattern 'foo.*'</code></pre>
+<p><b>Why is <code>[[ ]]</code> safer?</b> Because it is <b>shell syntax</b>, not a command that takes arguments. The shell understands its contents directly: no word splitting of variables, no unintended wildcard expansion, and <code>&amp;&amp;</code>, <code>||</code>, <code>&lt;</code>, <code>&gt;</code>, <code>( )</code> have logical meanings instead of being redirections. An empty variable does not break the expression.</p>
+
+<h4>7. <code>(( ))</code>: for integers only</h4>
+<p><code>(( ))</code> is a compound command that performs an <b>arithmetic test</b>: if the expression's result is <b>nonzero</b>, it counts as true (exit status 0); if it is zero, false. Chapter 34 covers arithmetic in full.</p>
+<pre><code><span class="p">$ </span>if ((1)); then echo "It is true."; fi
+It is true.
+<span class="p">$ </span>if ((0)); then echo "It is true."; fi
+<span class="p">$ </span></code></pre>
+<div class="note">Don't confuse two opposite conventions: inside <code>(( ))</code>, a <b>nonzero value is true</b> (as in math and the C language), whereas an <b>exit status of 0 means success</b>. <code>(( ))</code> bridges the two: when the expression has a nonzero value, it returns exit status 0.</div>
+<p>Rewriting the comparison part of <code>test-integer2</code> more naturally:</p>
+<pre><code>if ((INT == 0)); then
+    echo "INT is zero."
+else
+    if ((INT &lt; 0)); then
+        echo "INT is negative."
+    else
+        echo "INT is positive."
+    fi
+    if (( ((INT % 2)) == 0)); then
+        echo "INT is even."
+    else
+        echo "INT is odd."
+    fi
+fi</code></pre>
+<p>Inside <code>(( ))</code> you can use <code>&lt;</code>, <code>&gt;</code> and <code>==</code> as in math, and <b>no <code>$</code> is needed before variable names</b>. Because <code>(( ))</code> is shell syntax and works only with integers, it recognizes variable names directly.</p>
+
+<h4>8. Combining expressions</h4>
+<p>The three logical operations AND, OR and NOT are written differently depending on the tool:</p>
+<div class="tbl"><table>
+<tr><th>Operation</th><th><code>test</code> / <code>[ ]</code></th><th><code>[[ ]]</code> and <code>(( ))</code></th></tr>
+<tr><td>AND</td><td><code>-a</code></td><td><code>&amp;&amp;</code></td></tr>
+<tr><td>OR</td><td><code>-o</code></td><td><code>||</code></td></tr>
+<tr><td>NOT</td><td><code>!</code></td><td><code>!</code></td></tr>
+</table></div>
+<p>Checking whether a number is in the range 1–100:</p>
+<pre><code>MIN_VAL=1
+MAX_VAL=100
+INT=50
+if [[ "$INT" =~ ^-?[0-9]+$ ]]; then
+    if [[ INT -ge MIN_VAL &amp;&amp; INT -le MAX_VAL ]]; then
+        echo "$INT is within $MIN_VAL to $MAX_VAL."
+    else
+        echo "$INT is out of range."
+    fi
+else
+    echo "INT is not an integer." &gt;&amp;2
+    exit 1
+fi</code></pre>
+<p>With <code>test</code> you would write: <code>if [ $INT -ge $MIN_VAL -a $INT -le $MAX_VAL ]; then</code>.</p>
+<p>To invert the condition and find numbers <b>outside</b> the range, note the grouping parentheses:</p>
+<pre><code>if [[ ! (INT -ge MIN_VAL &amp;&amp; INT -le MAX_VAL) ]]; then
+    echo "$INT is outside $MIN_VAL to $MAX_VAL."
+fi
+<span class="c"># With test, the parentheses must be escaped because they are shell special characters:</span>
+if [ ! \( $INT -ge $MIN_VAL -a $INT -le $MAX_VAL \) ]; then
+    echo "$INT is outside $MIN_VAL to $MAX_VAL."
+fi</code></pre>
+<p>Without the parentheses, <code>!</code> applies only to the first expression, not to the whole combination. With <code>test</code>, every operator is an <b>argument to the command</b>, so bash special characters such as <code>&lt;</code>, <code>&gt;</code>, <code>(</code> and <code>)</code> must be quoted or escaped.</p>
+<p><b>Should you use <code>test</code> or <code>[[ ]]</code>?</b> <code>test</code> is traditional and part of the POSIX standard, so it runs in every sh-style shell; you need to know it because it shows up everywhere. <code>[[ ]]</code> exists only in bash (and a few modern shells), but it is clearly more useful and easier to get right. The author devotes a whole passage to "portability": traditional Unix folks want every script to run on every Unix system, but that forces you to use "lowest common denominator" techniques. In the author's view, bash can be installed for free on almost any system, so go ahead and use bash's features.</p>
+
+<h4>9. The control operators <code>&amp;&amp;</code> and <code>||</code>: another way to branch</h4>
+<pre><code>command1 &amp;&amp; command2      <span class="c"># run command2 ONLY IF command1 succeeds</span>
+command1 || command2      <span class="c"># run command2 ONLY IF command1 fails</span></code></pre>
+<p>Both are also based on exit status. Practical examples:</p>
+<pre><code><span class="p">$ </span>mkdir temp &amp;&amp; cd temp      <span class="c"># cd only if the directory was created successfully</span>
+<span class="p">$ </span>[ -d temp ] || mkdir temp  <span class="c"># create it only if it doesn't exist yet</span></code></pre>
+<p>In scripts, the following pattern is very common for tidy error handling:</p>
+<pre><code>[ -d temp ] || exit 1       <span class="c"># the script needs the temp directory; if it's missing, stop with code 1</span></code></pre>
+
+<h4>10. Finishing <code>report_home_space</code></h4>
+<p>Back to the question from the start of the chapter. With <code>if</code>, we can make the function adapt to the privileges of whoever runs it:</p>
+<pre><code>report_home_space () {
+    if [[ $(id -u) -eq 0 ]]; then
+        cat &lt;&lt;- _EOF_
+            &lt;H2&gt;Home Space Utilization (All Users)&lt;/H2&gt;
+            &lt;PRE&gt;$(du -sh /home/*)&lt;/PRE&gt;
+            _EOF_
+    else
+        cat &lt;&lt;- _EOF_
+            &lt;H2&gt;Home Space Utilization ($USER)&lt;/H2&gt;
+            &lt;PRE&gt;$(du -sh $HOME)&lt;/PRE&gt;
+            _EOF_
+    fi
+    return
+}</code></pre>
+<p><code>id -u</code> prints the effective <b>user ID</b> (UID). Root <b>always has UID 0</b>, and every other user has a UID greater than 0. Based on that, the function picks one of two here documents: for root, it reports every home directory; for an ordinary user, only that user's own directory. After this chapter, the book sets <code>sys_info_page</code> aside to teach some more necessary skills, and comes back to it in chapter 32.</p>
+
+<h4>Common beginner mistakes</h4>
+<ol>
+<li><b>Missing spaces inside <code>[ ]</code></b>: <code>[$x = 5]</code> reports <code>[5: command not found</code>, while <code>[ $x=5 ]</code> is always "true" because <code>test</code> receives a single string <code>5=5</code> (a non-empty string). Remember that <code>[</code> is a command: every part must be separated by spaces, including before <code>]</code>.</li>
+<li><b>Unquoted empty variables</b>: <code>[ $x = 5 ]</code> with an empty <code>x</code> becomes <code>[ = 5 ]</code> and reports <code>unary operator expected</code>. Always write <code>[ "$x" = 5 ]</code>, or use <code>[[ ]]</code>.</li>
+<li><b>Using <code>&gt;</code> to compare inside <code>[ ]</code></b>: <code>[ $a &gt; $b ]</code> compares nothing; it creates a file named after the value of <code>$b</code> and is always true. For numbers use <code>-gt</code> or <code>(( a &gt; b ))</code>; for strings use <code>\&gt;</code> or <code>[[ $a &gt; $b ]]</code>.</li>
+<li><b>Using <code>=</code> to compare numbers</b>: <code>[ "$n" = 5 ]</code> compares strings, so <code>05</code> is not equal to <code>5</code>. For integers use <code>-eq</code> or <code>((n == 5))</code>.</li>
+<li><b>Writing <code>=</code> inside <code>(( ))</code></b>: <code>if (( x = 5 ))</code> is an <b>assignment</b>; its result, 5, is nonzero, so it is always true, and it also changes the value of <code>x</code>. A comparison must use <code>==</code>.</li>
+<li><b>Missing <code>;</code> or newline before <code>then</code></b>: <code>if [ -f f ] then</code> makes <code>then</code> an argument, and bash reports the error on a later line (usually <code>else</code> or <code>fi</code>), sending you to look in the wrong place. Write <code>if [ -f f ]; then</code> or put <code>then</code> on its own line.</li>
+<li><b>Treating <code>a &amp;&amp; b || c</code> as if/else</b>: if <code>a</code> succeeds but <code>b</code> fails, <code>c</code> runs too. For example, <code>cd dir &amp;&amp; rm file || echo "cd error"</code> prints "cd error" even when it is <code>rm</code> that failed. When the logic matters, use a full <code>if</code>.</li>
+</ol>
+
+<h4>Check yourself</h4>
+<ol class="quiz">
+<li>Is what follows the <code>if</code> keyword "a condition" or "a command"? What does <code>if</code> rely on to choose a branch?<details><summary>Answer</summary><p>A command (or a list of commands). <code>if</code> runs it and looks at the exit status of the last command: 0 (success) runs the <code>then</code> branch; nonzero runs <code>elif</code>/<code>else</code>.</p></details></li>
+<li>Why does the "0 means success" convention make sense?<details><summary>Answer</summary><p>Because there is only one way to succeed but many kinds of failure. Nonzero values (1–255) are used to tell kinds of errors apart; for example, 127 means the command was not found.</p></details></li>
+<li>What is <code>[</code>? Use that to explain why <code>[$x = 5]</code> fails.<details><summary>Answer</summary><p><code>[</code> is a command (equivalent to <code>test</code>), and <code>]</code> is its required final argument. Without the space, the shell joins <code>[</code> with the value of <code>x</code> into a command name such as <code>[5</code>, which doesn't exist, so it reports <code>command not found</code>.</p></details></li>
+<li>What happens when you run <code>[ "$a" &gt; "$b" ]</code>? Rewrite it correctly.<details><summary>Answer</summary><p>The shell treats <code>&gt;</code> as redirection: it creates or overwrites a file named after the value of <code>$b</code>, and the command <code>[ "$a" ]</code> returns true if <code>a</code> is not empty. Correct versions: <code>[ "$a" \&gt; "$b" ]</code> or <code>[[ $a &gt; $b ]]</code> to compare strings; for numbers use <code>-gt</code> or <code>(( a &gt; b ))</code>.</p></details></li>
+<li>Name two features <code>[[ ]]</code> has that <code>test</code> lacks, and explain why <code>[[ ]]</code> is safer with empty variables.<details><summary>Answer</summary><p>Regex matching with <code>=~</code> and wildcard pattern matching with <code>==</code>. <code>[[ ]]</code> is shell syntax, not a command that takes arguments, so it does not word-split variables; an empty variable is still a valid empty string and does not leave the expression missing an operand.</p></details></li>
+<li>Inside <code>(( ))</code>, which values count as true? Why is no <code>$</code> needed inside?<details><summary>Answer</summary><p>Nonzero values are true (in which case the command returns exit status 0). Because <code>(( ))</code> is shell syntax that works only with integers, it recognizes variable names directly without needing parameter expansion.</p></details></li>
+<li>How does the <code>report_home_space</code> function tell root apart from an ordinary user?<details><summary>Answer</summary><p>It uses <code>[[ $(id -u) -eq 0 ]]</code>: <code>id -u</code> prints the effective UID, and root always has UID 0. If it is root, it reports <code>du -sh /home/*</code>; otherwise, only <code>du -sh $HOME</code>.</p></details></li>
+</ol>

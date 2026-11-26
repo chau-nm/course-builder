@@ -1,0 +1,13 @@
+{
+  "name": "course-builder",
+  "owner": {
+    "name": "chau-nm"
+  },
+  "plugins": [
+    {
+      "name": "course-builder",
+      "source": "./plugins/course-builder",
+      "description": "Turn a book or a documentation site into a full self-study course: detailed lessons, quizzes and graded exercises with solutions, in the language you choose."
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+@@ c27
+?1 Write a script that checks whether a path is a file, a directory, or doesn't exist.
+#!/bin/bash
+p="$1"
+if [[ -f "$p" ]]; then echo "file"
+elif [[ -d "$p" ]]; then echo "directory"
+else echo "does not exist"
+fi
+?1 Run <code>ls /etc; echo $?</code> and then <code>ls /nonexistent; echo $?</code>. How do the values differ?
+# 0 = success; nonzero (usually 2 for ls) = error.
+?2 Check whether an integer is negative/positive/zero and even/odd using <code>(( ))</code>.
+INT=-5
+if ((INT == 0)); then echo "zero"
+else
+  ((INT < 0)) && echo "negative" || echo "positive"
+  ((INT % 2 == 0)) && echo "even" || echo "odd"
+fi
+?2 One command line: create the <code>temp</code> directory if it doesn't exist, then change into it.
+$ [[ -d temp ]] || mkdir temp; cd temp
+# or: mkdir -p temp && cd temp
+?3 Check whether the variable <code>x</code> is an integer (possibly negative) using a regex inside <code>[[ ]]</code>.
+if [[ "$x" =~ ^-?[0-9]+$ ]]; then
+  echo "integer"
+else
+  echo "not an integer"
+fi

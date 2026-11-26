@@ -1,0 +1,31 @@
+{
+  "title": "The Linux Command Line Course",
+  "slug": "linux-command-line",
+  "language": "English",
+  "eyebrow": "Sample chapters · Based on the book by William Shotts · 3 of 36 chapters",
+  "lede": "A self-study course built from <i>The Linux Command Line</i>, for Linux. Each chapter moves from the big picture to how things work underneath, how to read real output, the mistakes beginners make, a quiz with answers, and 5 practice exercises with solutions. This sample keeps three chapters of the full 36-chapter course.",
+  "footer": "Based on <i>The Linux Command Line: A Complete Introduction</i> (William E. Shotts, Jr., No Starch Press, 2012). Progress is stored in your browser only.",
+  "ui": {
+    "toc": "Contents", "done": "Done", "unit": "chapters",
+    "exercises": "Exercises", "exercise": "Exercise", "solution": "Show solution",
+    "openAll": "Open all answers", "closeAll": "Close all answers",
+    "levels": ["Basic", "Intermediate", "Advanced"], "part": "Part"
+  },
+  "parts": [
+    {
+      "title": "Learning the Shell",
+      "desc": "The basic language of the command line: what the shell is, redirection and pipelines.",
+      "chapters": [
+        { "id": "c1", "title": "What Is the Shell?", "short": "What is the shell", "sources": ["book chapter 1"] },
+        { "id": "c6", "title": "Redirection", "short": "Redirection", "sources": ["book chapter 6"] }
+      ]
+    },
+    {
+      "title": "Writing Shell Scripts",
+      "desc": "Programming in bash to automate work.",
+      "chapters": [
+        { "id": "c27", "title": "Flow Control: Branching with if", "short": "Branching with if", "sources": ["book chapter 27"] }
+      ]
+    }
+  ]
+}

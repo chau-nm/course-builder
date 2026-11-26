@@ -1,0 +1,15 @@
+@@ c6
+?1 Save the listing of <code>/usr/bin</code> to <code>ls.txt</code>, then append the listing of <code>/bin</code> to the same file.
+$ ls /usr/bin > ls.txt
+$ ls /bin >> ls.txt
+?1 Run <code>ls /etc /nonexistent</code>, writing the normal output to <code>ok.txt</code> and the errors to <code>err.txt</code>.
+$ ls /etc /nonexistent > ok.txt 2> err.txt
+?2 Count the programs in <code>/usr/bin</code> that have “zip” in their name.
+$ ls /usr/bin | grep zip | wc -l
+# or: ls /usr/bin | grep -c zip
+?2 Print the last 5 programs (in alphabetical order) in <code>/usr/bin</code> and at the same time save the whole list to a file.
+$ ls /usr/bin | tee all.txt | tail -n 5
+?3 How do <code>ls /bin /nonexistent &gt; out.txt 2&gt;&amp;1</code> and <code>ls /bin /nonexistent 2&gt;&amp;1 &gt; out.txt</code> differ? Try them.
+# Version 1: stdout goes to the file first, then stderr "follows" stdout → both end up in out.txt.
+# Version 2: stderr is joined to stdout while stdout is still the screen → the errors still show on the screen.
+

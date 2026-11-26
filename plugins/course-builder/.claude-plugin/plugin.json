@@ -1,0 +1,5 @@
+{
+  "name": "course-builder",
+  "version": "0.1.0",
+  "description": "Turn a book (PDF/EPUB) or an online documentation site into a complete self-study course page: one detailed lesson per chapter (purpose, how it works, real output, common mistakes, quiz) plus 5 graded exercises with solutions, in the language the user chooses."
+}

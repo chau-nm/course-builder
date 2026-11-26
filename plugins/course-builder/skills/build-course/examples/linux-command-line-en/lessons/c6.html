@@ -1,0 +1,175 @@
+<p>The author calls this perhaps <b>the “coolest” feature of the command line</b>: I/O redirection. It lets you change where a command’s output goes (save it to a file instead of showing it on the screen), change where a command gets its input from, and, most importantly, <b>connect several small commands into a pipeline</b> to get a big job done.</p>
+<p>This is the heart of the “Unix philosophy”: each program does <i>one</i> small thing well, and users join them together like pieces of plumbing. This chapter introduces the first “pipe fittings”: <code>cat</code>, <code>sort</code>, <code>uniq</code>, <code>wc</code>, <code>grep</code>, <code>head</code>, <code>tail</code>, <code>tee</code>. For example, counting how many compression-related programs the system has takes just one command line built from a few small tools.</p>
+
+<h4>1. The three standard streams: stdin, stdout, stderr</h4>
+<p>Most programs produce two kinds of output:</p>
+<ul>
+<li><b>The program’s results</b>: the data the program is designed to produce (for example, the file listing from <code>ls</code>).</li>
+<li><b>Status and error messages</b>: information about how the program is doing (for example, “No such file or directory”).</li>
+</ul>
+<p>In keeping with the idea that “everything is a file”, programs send their results to a special file called <b>standard output (stdout)</b> and their error messages to another file called <b>standard error (stderr)</b>. By default both are connected to the screen, so you see them mixed together. In addition, many programs take input from <b>standard input (stdin)</b>, which by default is connected to the keyboard.</p>
+<p>Internally, the shell numbers these three streams with <b>file descriptors</b>: 0, 1, 2.</p>
+<pre class="diagram"><code>                    ┌─────────────┐
+ keyboard ──(0)───► │             │ ──(1) stdout──► screen
+   stdin            │   program   │
+                    │             │ ──(2) stderr──► screen
+                    └─────────────┘
+
+ Redirection = plugging these "pipes" into a file or into another program.</code></pre>
+<div class="note">The key point: <b>redirection is done by the shell</b>, before the program runs. The program just writes to “stream 1” as usual, with no idea that the stream now flows into a file. That is why every program gets this feature without a single extra line of code.</div>
+
+<h4>2. Redirecting stdout with &gt; and &gt;&gt;</h4>
+<p>Use the <code>&gt;</code> operator followed by a file name to send stdout to a file instead of the screen. This is very handy when you want to keep the output to look at or process later:</p>
+<pre><code><span class="p">$ </span>ls -l /usr/bin &gt; ls-output.txt
+<span class="p">$ </span>ls -l ls-output.txt
+-rw-rw-r-- 1 me me 167878 … ls-output.txt   <span class="c"># a large text file</span>
+<span class="p">$ </span>less ls-output.txt</code></pre>
+<p>Now try it with a directory that does not exist:</p>
+<pre><code><span class="p">$ </span>ls -l /bin/usr &gt; ls-output.txt
+ls: cannot access '/bin/usr': No such file or directory
+<span class="p">$ </span>ls -l ls-output.txt
+-rw-rw-r-- 1 me me 0 … ls-output.txt        <span class="c"># the file is empty!</span></code></pre>
+<p>Two things need explaining:</p>
+<ul>
+<li><b>Why does the error still appear on the screen?</b> Because <code>ls</code>, like every well-written Unix program, sends errors to <b>stderr</b>, not stdout. We only redirected stdout, so the error still goes to the screen.</li>
+<li><b>Why is the file empty?</b> With <code>&gt;</code>, the shell <b>opens the file and wipes its contents (truncates it) before running the command</b>. The command produced no output, so the file is left with 0 bytes. The old data was gone the moment you pressed Enter, whether or not the command succeeded.</li>
+</ul>
+<p>This leads to a trick: use <code>&gt;</code> with no command at all to <b>empty an existing file</b> or create a new empty one:</p>
+<pre><code><span class="p">$ </span>&gt; ls-output.txt</code></pre>
+<p>To <b>append</b> to the end of a file instead of overwriting it, use <code>&gt;&gt;</code>. If the file does not exist yet, it is created, just as with <code>&gt;</code>:</p>
+<pre><code><span class="p">$ </span>ls -l /usr/bin &gt;&gt; ls-output.txt
+<span class="p">$ </span>ls -l /usr/bin &gt;&gt; ls-output.txt
+<span class="p">$ </span>ls -l /usr/bin &gt;&gt; ls-output.txt
+<span class="p">$ </span>ls -l ls-output.txt
+-rw-rw-r-- 1 me me 503634 … ls-output.txt   <span class="c"># three times as large</span></code></pre>
+<p class="tip">If you want bash to refuse to overwrite an existing file with <code>&gt;</code>, turn on <code>set -o noclobber</code>; then you have to write <code>&gt;|</code> when you really do want to overwrite.</p>
+
+<h4>3. Redirecting stderr with 2&gt;</h4>
+<p>stderr has no operator of its own. You refer to it by its file descriptor number, <b>2</b>, placed immediately before the operator:</p>
+<pre><code><span class="p">$ </span>ls -l /bin/usr 2&gt; ls-error.txt
+<span class="p">$ </span>cat ls-error.txt
+ls: cannot access '/bin/usr': No such file or directory</code></pre>
+<p>In fact, <code>&gt;</code> is just shorthand for <code>1&gt;</code>. Likewise, <code>2&gt;&gt;</code> appends errors to the end of a file.</p>
+
+<h4>4. Sending stdout and stderr to the same file</h4>
+<p>Sometimes you want to capture <i>everything</i> a command prints, both results and errors, in one file (for example, to keep a log of a long-running job). There are two ways to do it.</p>
+<p><b>The traditional way</b>, which also works with older shells:</p>
+<pre><code><span class="p">$ </span>ls -l /bin/usr &gt; ls-output.txt 2&gt;&amp;1</code></pre>
+<p>There are two redirections: first stdout is sent to the file, then <code>2&gt;&amp;1</code> means “send stream 2 to <i>wherever stream 1 is going</i>”. The <code>&amp;</code> tells the shell that <code>1</code> is a file descriptor number, not a file named “1”.</p>
+<div class="warn"><b>Order matters.</b> The shell processes redirections from left to right, and <code>2&gt;&amp;1</code> only copies the <i>current</i> destination of stream 1.
+<pre><code><span class="c"># Right: stdout → file, then stderr → (where stdout is going) = file</span>
+ls /bin/usr &gt; out.txt 2&gt;&amp;1
+
+<span class="c"># Wrong: stderr → (where stdout is going) = screen, then stdout → file</span>
+ls /bin/usr 2&gt;&amp;1 &gt; out.txt      <span class="c"># errors still go to the screen!</span></code></pre></div>
+<p><b>The short bash way</b> (recent versions):</p>
+<pre><code><span class="p">$ </span>ls -l /bin/usr &amp;&gt; ls-output.txt      <span class="c"># both streams go to the file</span>
+<span class="p">$ </span>ls -l /bin/usr &amp;&gt;&gt; ls-output.txt     <span class="c"># append (bash 4+)</span></code></pre>
+
+<h4>5. Throwing away unwanted output: /dev/null</h4>
+<p>Sometimes silence is golden: you do not want to see the output, especially error messages. The system has a special device file, <code>/dev/null</code>, called the <b>“bit bucket”</b>: it accepts anything written to it and throws it away.</p>
+<pre><code><span class="p">$ </span>ls -l /bin/usr 2&gt; /dev/null         <span class="c"># hide the error message</span>
+<span class="p">$ </span>find / -name passwd 2&gt; /dev/null    <span class="c"># real-world example: drop the flood of "Permission denied" errors</span></code></pre>
+<p>The bit bucket is such an old idea that it has become part of Unix culture: when someone says they will send your feedback to “dev null”, they mean they will ignore it.</p>
+
+<h4>6. Redirecting stdin and the cat command</h4>
+<p><code>cat</code> reads one or more files and copies their contents to stdout:</p>
+<pre><code>cat [file...]</code></pre>
+<p>You can think of <code>cat</code> as the DOS <code>TYPE</code> command: it displays short files without paging. Because it accepts several files, it can also <b>join files</b> together (the name <i>cat</i> is short for con<i>cat</i>enate, meaning to join). For example, a large file split into several parts:</p>
+<pre><code><span class="p">$ </span>cat movie.mpeg.0* &gt; movie.mpeg</code></pre>
+<p>The parts are joined in the right order, because wildcards always expand in sorted order: <code>.001</code>, <code>.002</code>, …, <code>.099</code>.</p>
+<p><b>Something interesting: <code>cat</code> with no arguments.</b></p>
+<pre><code><span class="p">$ </span>cat
+<span class="c"># … seems to hang</span></code></pre>
+<p>It is not hung. Given no file name, <code>cat</code> reads from <b>stdin</b>, and stdin is connected to the keyboard, so it is waiting for you to type. Type a line, press Enter, then press <kbd>Ctrl</kbd>+<kbd>D</kbd> to signal <b>end of file (EOF)</b>:</p>
+<pre><code><span class="p">$ </span>cat
+The quick brown fox jumped over the lazy dog.     <span class="c"># you type this</span>
+The quick brown fox jumped over the lazy dog.     <span class="c"># cat copies it to stdout</span></code></pre>
+<p>Combine this with stdout redirection and you get what the author calls “the world’s dumbest word processor”:</p>
+<pre><code><span class="p">$ </span>cat &gt; lazy_dog.txt
+The quick brown fox jumped over the lazy dog.
+<span class="c"># press Ctrl-D</span>
+<span class="p">$ </span>cat lazy_dog.txt
+The quick brown fox jumped over the lazy dog.</code></pre>
+<p>The <code>&lt;</code> operator changes the source of stdin from the keyboard to a file:</p>
+<pre><code><span class="p">$ </span>cat &lt; lazy_dog.txt
+The quick brown fox jumped over the lazy dog.</code></pre>
+<p>The result is identical to <code>cat lazy_dog.txt</code>, but the mechanism is different. With an argument, <code>cat</code> <i>opens the file itself</i>. With <code>&lt;</code>, the <i>shell</i> opens the file and connects it to stdin; <code>cat</code> just reads stdin as usual and never learns the file name. There is no particular benefit here, but it shows a mechanism that many other commands put to better use.</p>
+
+<h4>7. Pipelines: connecting one command’s stdout to another’s stdin</h4>
+<p>The ability of commands to read stdin and write stdout is put to work by a feature called the <b>pipeline</b>. The <code>|</code> (vertical bar) operator connects the stdout of one command to the stdin of the next:</p>
+<pre><code>command1 | command2</code></pre>
+<p>The first familiar command that reads stdin is <code>less</code>. Any long output can be viewed one page at a time:</p>
+<pre><code><span class="p">$ </span>ls -l /usr/bin | less</code></pre>
+<pre class="diagram"><code>  ls -l /usr/bin  ──stdout──►│pipe│──stdin──►  less  ──► screen
+   (no file is written at all; the data flows straight through memory)</code></pre>
+<p>Under the hood, the commands in a pipeline <b>run at the same time</b>. The kernel creates a small buffer in memory between them: the first command writes into it, and the next one reads from it as soon as data arrives. There is no temporary file on disk, so pipelines can handle even very large amounts of data.</p>
+<p>Note: a pipe carries only <b>stdout</b>. Errors (stderr) still go straight to the screen and do not flow through the pipe. To send errors through the pipe as well, use <code>2&gt;&amp;1 |</code> (or <code>|&amp;</code> in bash 4+).</p>
+
+<h4>8. Filters: sort, uniq, wc, grep, head, tail</h4>
+<p>Pipelines are often used to process data in complex ways by chaining several commands. Commands used like this are called <b>filters</b>: they take input, transform it, and pass it on.</p>
+<p><b><code>sort</code></b>: sorts lines. For example, to build a combined list of every program in <code>/bin</code> and <code>/usr/bin</code>:</p>
+<pre><code><span class="p">$ </span>ls /bin /usr/bin | sort | less</code></pre>
+<p><code>ls</code> given two directories produces two separately sorted lists; <code>sort</code> merges them into a single ordered list.</p>
+<p><b><code>uniq</code></b>: removes <b>adjacent</b> duplicate lines, which is why it almost always comes after <code>sort</code>. It reads stdin or a file name.</p>
+<pre><code><span class="p">$ </span>ls /bin /usr/bin | sort | uniq | less      <span class="c"># remove duplicates</span>
+<span class="p">$ </span>ls /bin /usr/bin | sort | uniq -d | less   <span class="c"># show only the duplicated lines</span></code></pre>
+<p><b><code>wc</code></b> (word count): counts lines, words and bytes.</p>
+<pre><code><span class="p">$ </span>wc ls-output.txt
+ 7902  64566 503634 ls-output.txt     <span class="c"># lines, words, bytes</span>
+<span class="p">$ </span>ls /bin /usr/bin | sort | uniq | wc -l
+2728                                  <span class="c"># -l: count lines only</span></code></pre>
+<p>Adding <code>wc -l</code> to the end of a pipeline is a very handy way to <b>count</b> anything.</p>
+<p><b><code>grep</code></b>: prints the lines that contain a pattern.</p>
+<pre><code>grep pattern [file...]</code></pre>
+<p>Patterns can be very elaborate (regular expressions, chapter 19); for now we will use only simple strings. For example, to find programs with “zip” in their name and see which compression tools the system has:</p>
+<pre><code><span class="p">$ </span>ls /bin /usr/bin | sort | uniq | grep zip
+bunzip2
+bzip2
+gunzip
+gzip
+unzip
+zip
+…</code></pre>
+<p>Two commonly used options: <code>-i</code> ignores case (normally grep is case-sensitive), and <code>-v</code> prints only the lines that do <b>not</b> match.</p>
+<p><b><code>head</code> / <code>tail</code></b>: print the first / last 10 lines (change the number of lines with <code>-n</code>).</p>
+<pre><code><span class="p">$ </span>head -n 5 ls-output.txt
+<span class="p">$ </span>tail -n 5 ls-output.txt
+<span class="p">$ </span>ls /usr/bin | tail -n 5</code></pre>
+<p><code>tail -f</code> (follow) <b>watches a file in real time</b>: new lines written to the file appear immediately. This is very useful for watching logs while tracking down a problem. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop.</p>
+<pre><code><span class="p">$ </span>sudo tail -f /var/log/syslog      <span class="c"># the book uses /var/log/messages (Fedora)</span>
+<span class="p">$ </span>journalctl -f                     <span class="c"># the equivalent on systems that use systemd</span></code></pre>
+<p>On some distributions, reading logs requires root privileges, because logs can contain security-sensitive information.</p>
+
+<h4>9. tee: a T-fitting on the pipe</h4>
+<p>Following the plumbing analogy, <code>tee</code> installs a <b>T</b>-shaped fitting: it reads stdin and copies it to stdout so the data keeps flowing, <b>while also</b> writing it to one or more files. Use it to capture data in the middle of a pipeline:</p>
+<pre><code><span class="p">$ </span>ls /usr/bin | tee ls.txt | grep zip</code></pre>
+<pre class="diagram"><code>  ls /usr/bin ──► tee ──► grep zip ──► screen (only lines with "zip")
+                   │
+                   └──► ls.txt (the full list)</code></pre>
+<p>Another common use: writing to a file that needs root privileges. <code>sudo echo "x" &gt; /etc/file</code> fails, because the redirection is performed by your own shell (which does not have root privileges). The right way is <code>echo "x" | sudo tee /etc/file</code>.</p>
+
+<h4>10. Linux is about imagination</h4>
+<p>At the end of the chapter, the author offers a comparison: Windows is like a handheld game console, with the games sealed inside cartridges, so you can only play what someone else decided you need. Linux is like a giant construction set: a pile of steel girders, nuts and bolts, gears and motors, plus a few suggestions about what to build. After you build a few models, you start coming up with your own ideas, and you never have to go back to the store, because you already have everything. Redirection and pipelines are how you “assemble” small tools into exactly what you need.</p>
+
+<h4>Common beginner mistakes</h4>
+<ol>
+<li><b>Using &gt; when you meant to append.</b> <code>echo "new line" &gt; notes.txt</code> wipes out the old contents of notes.txt. To add to the end, use <code>&gt;&gt;</code>.</li>
+<li><b>Reading and writing the same file in one command.</b> <code>sort data.txt &gt; data.txt</code> leaves data.txt empty: the shell truncates the file before <code>sort</code> gets a chance to read it. Write to a different file and then rename it: <code>sort data.txt &gt; tmp &amp;&amp; mv tmp data.txt</code>.</li>
+<li><b>Putting <code>2&gt;&amp;1</code> in the wrong place.</b> <code>command 2&gt;&amp;1 &gt; log.txt</code> still sends errors to the screen. Write <code>command &gt; log.txt 2&gt;&amp;1</code> or <code>command &amp;&gt; log.txt</code>.</li>
+<li><b>Confusing <code>|</code> with <code>&gt;</code>.</b> <code>ls &gt; less</code> does not page the output; it creates a file named “less”. Worse, running a command like <code>ls &gt; less</code> as root inside <code>/usr/bin</code> overwrites the <code>less</code> program itself. Use <code>|</code> to connect two commands and <code>&gt;</code> to write to a file.</li>
+<li><b>Using <code>uniq</code> without <code>sort</code> first.</b> <code>uniq</code> only removes <i>adjacent</i> duplicate lines, so an unsorted list still contains duplicates. Always write <code>sort | uniq</code> (or <code>sort -u</code>).</li>
+<li><b>Typing <code>cat</code> with no arguments and thinking the machine has hung.</b> <code>cat</code> is waiting to read from the keyboard. Press <kbd>Ctrl</kbd>+<kbd>D</kbd> to end the input, or <kbd>Ctrl</kbd>+<kbd>C</kbd> to cancel.</li>
+<li><b>Assuming errors flow through a pipe.</b> <code>command | grep error</code> does not catch error messages, because they go to stderr. Use <code>command 2&gt;&amp;1 | grep error</code>.</li>
+</ol>
+
+<h4>Check yourself</h4>
+<ol class="quiz">
+<li>What are the three standard streams, what is the file descriptor number of each, and what are they connected to by default?<details><summary>Answer</summary><p>stdin (0) is connected to the keyboard, stdout (1) to the screen, and stderr (2) to the screen.</p></details></li>
+<li>Why, after the command <code>ls /nonexistent &gt; out.txt</code>, does the error still appear and out.txt end up empty?<details><summary>Answer</summary><p>The error goes to stderr, and we only redirected stdout. The file is empty because <code>&gt;</code> makes the shell wipe the file’s contents before running the command, and the command writes nothing to stdout.</p></details></li>
+<li>Explain why <code>cmd &gt; f 2&gt;&amp;1</code> and <code>cmd 2&gt;&amp;1 &gt; f</code> give different results.<details><summary>Answer</summary><p>The shell works from left to right; <code>2&gt;&amp;1</code> sends stderr to wherever stdout is going <i>at that moment</i>. Version 1: stdout already goes to f, so stderr also goes to f. Version 2: at that moment stdout is still the screen, so stderr goes to the screen, and then only stdout is redirected to f.</p></details></li>
+<li>Running <code>find / -name "*.conf"</code> produces hundreds of “Permission denied” lines. How do you see only the results?<details><summary>Answer</summary><p><code>find / -name "*.conf" 2&gt; /dev/null</code>: send stderr to the bit bucket.</p></details></li>
+<li>How do <code>cat file.txt</code> and <code>cat &lt; file.txt</code> differ in how they work?<details><summary>Answer</summary><p>Version 1: <code>cat</code> receives the file name as an argument and opens the file itself. Version 2: the shell opens the file and connects it to the stdin of <code>cat</code>; <code>cat</code> just reads stdin and does not know the file name. What you see on the screen is the same.</p></details></li>
+<li>Write a single command line that counts the programs in <code>/bin</code> and <code>/usr/bin</code> with “zip” in their name, without counting duplicates.<details><summary>Answer</summary><p><code>ls /bin /usr/bin | sort | uniq | grep zip | wc -l</code></p></details></li>
+<li>You want to watch the output of a long command on the screen and also save all of it to a file. What do you use?<details><summary>Answer</summary><p><code>tee</code>: <code>command | tee output.txt</code>. To save the errors too: <code>command 2&gt;&amp;1 | tee output.txt</code>.</p></details></li>
+</ol>

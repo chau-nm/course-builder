@@ -1,0 +1,893 @@
+<title>The Linux Command Line Course</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<meta name="language" content="English">
+<style>
+/* Layout: sticky chapter index on the left (stacks on phones), lessons as one long reading column; code blocks are the visual anchor */
+:root{
+  --bg:#f5f7f8; --surface:#ffffff; --fg:#1b2329; --muted:#5b6a74; --line:#d9e0e4;
+  --accent:#0f7a6c; --accent-soft:#e1f1ee; --amber:#a35d00;
+  --code-bg:#1d2a31; --code-fg:#e3ecef; --code-dim:#8aa3ad; --code-prompt:#5fd4bf;
+  --f-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI","Noto Sans",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#12191d; --surface:#18222a; --fg:#e4eaed; --muted:#93a4ad; --line:#2a373e;
+  --accent:#4fc7b3; --accent-soft:#1a3531; --amber:#f0b25a;
+  --code-bg:#0b1114; --code-fg:#e3ecef; --code-dim:#7d949d; --code-prompt:#5fd4bf; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12191d; --surface:#18222a; --fg:#e4eaed; --muted:#93a4ad; --line:#2a373e;
+  --accent:#4fc7b3; --accent-soft:#1a3531; --amber:#f0b25a;
+  --code-bg:#0b1114; --code-fg:#e3ecef; --code-dim:#7d949d; --code-prompt:#5fd4bf; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.65 var(--f-body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+a{color:var(--accent)}
+a:focus-visible,input:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;display:grid;grid-template-columns:270px minmax(0,1fr);gap:48px;padding-block:40px 80px}
+header.intro{grid-column:1/-1;display:grid;gap:12px;padding-bottom:28px;border-bottom:1px solid var(--line)}
+.eyebrow{font:600 12px/1.3 var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:clamp(28px,4.4vw,44px);line-height:1.15;margin:0;text-wrap:balance;font-weight:700}
+.lede{max-width:72ch;color:var(--muted);margin:0}
+.progress{display:flex;align-items:center;gap:12px;font:500 14px var(--f-mono);color:var(--muted)}
+.bar{flex:0 1 260px;height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar span{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tools button{font:500 13px var(--f-body);background:none;border:1px solid var(--line);color:var(--fg);border-radius:6px;padding:5px 10px;cursor:pointer}
+.tools button:hover{border-color:var(--accent);color:var(--accent)}
+nav{position:sticky;top:calc(env(safe-area-inset-top,0px) + 20px);align-self:start;max-height:calc(100vh - 40px);overflow:auto;font-size:14px;padding-right:6px}
+nav h3{font:600 11px/1.4 var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:22px 0 8px}
+nav h3:first-child{margin-top:0}
+nav ol{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+nav a{display:flex;gap:8px;text-decoration:none;color:var(--fg);padding:4px 8px;border-radius:6px}
+nav a:hover{background:var(--accent-soft)}
+nav a .n{font:500 12px/1.9 var(--f-mono);color:var(--muted);min-width:20px;font-variant-numeric:tabular-nums}
+nav a.done .t{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+main{min-width:0;display:grid;gap:56px}
+.part{display:grid;gap:48px}
+.part-head{display:grid;gap:6px;padding:20px 0 4px;border-top:3px solid var(--fg)}
+.part-head h2{margin:0;font-size:26px;line-height:1.25;text-wrap:balance}
+.part-head p{margin:0;color:var(--muted);max-width:72ch}
+section.ch{display:grid;gap:14px;scroll-margin-top:24px;min-width:0}
+.ch-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.ch-num{font:600 13px var(--f-mono);color:var(--accent);font-variant-numeric:tabular-nums}
+.ch h3{margin:0;font-size:22px;line-height:1.3;flex:1 1 300px;text-wrap:balance}
+.ch-head label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer}
+.ch-head input{accent-color:var(--accent);width:16px;height:16px}
+.body{display:grid;gap:14px;min-width:0}
+.body h4{margin:18px 0 0;font-size:17px;line-height:1.35;text-wrap:balance}
+.body p{margin:0}
+.body p,.body li{max-width:72ch}
+.body ol,.body ul{margin:0;padding-left:22px;display:grid;gap:6px}
+.body li>p{margin:4px 0 0}
+code{font-family:var(--f-mono);font-size:.88em;background:var(--accent-soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{margin:0;background:var(--code-bg);color:var(--code-fg);font:13.5px/1.6 var(--f-mono);padding:14px 16px;border-radius:8px;overflow-x:auto}
+pre code{background:none;padding:0;font-size:inherit;color:inherit;overflow-wrap:normal}
+pre .p{color:var(--code-prompt);user-select:none}
+pre .c{color:var(--code-dim)}
+pre.diagram{background:var(--surface);color:var(--fg);border:1px solid var(--line)}
+pre.diagram .c{color:var(--muted)}
+kbd{font:500 .82em var(--f-mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;min-width:420px;width:100%}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 12px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.note,.warn{border-radius:8px;padding:12px 16px;display:grid;gap:8px}
+.note{background:var(--accent-soft)}
+.warn{background:color-mix(in srgb,var(--amber) 14%,transparent);border-left:3px solid var(--amber)}
+.note p,.warn p{max-width:none}
+.tip{color:var(--muted);font-size:14.5px}
+ol.quiz{gap:10px}
+ol.quiz summary,.ex summary{cursor:pointer;color:var(--accent);font-size:14px;width:max-content;max-width:100%}
+ol.quiz details p{margin-top:6px}
+.ex{display:grid;gap:10px;margin-top:8px}
+.ex h4{margin:0;font:600 12px var(--f-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--amber)}
+.ex ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ex li{border:1px solid var(--line);border-radius:8px;padding:10px 14px;display:grid;gap:8px;min-width:0}
+.ex .q{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.ex .num{font:600 12px var(--f-mono);color:var(--muted);white-space:nowrap}
+.ex .txt{flex:1 1 260px;min-width:0}
+.ex details[open] summary{margin-bottom:8px}
+.lv{font:600 10.5px/1 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;padding:4px 7px;border-radius:999px;white-space:nowrap}
+.lv1{background:var(--accent-soft);color:var(--accent)}
+.lv2{background:var(--line);color:var(--fg)}
+.lv3{background:var(--amber);color:var(--bg)}
+footer{grid-column:1/-1;color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:20px}
+@media (max-width:860px){
+  .wrap{grid-template-columns:minmax(0,1fr);gap:28px;padding-block:24px 60px}
+  nav{position:static;max-height:none;border:1px solid var(--line);border-radius:8px;padding:14px}
+  nav ol{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+}
+@media (prefers-reduced-motion:reduce){.bar span{transition:none}}
+</style>
+
+<div class="wrap">
+<header class="intro">
+  <div class="eyebrow">Sample chapters · Based on the book by William Shotts · 3 of 36 chapters</div>
+  <h1>The Linux Command Line Course</h1>
+  <p class="lede">A self-study course built from <i>The Linux Command Line</i>, for Linux. Each chapter moves from the big picture to how things work underneath, how to read real output, the mistakes beginners make, a quiz with answers, and 5 practice exercises with solutions. This sample keeps three chapters of the full 36-chapter course.</p>
+  <div class="tools"><button type="button" id="openAll">Open all answers</button><button type="button" id="closeAll">Close all answers</button></div>
+  <div class="progress"><div class="bar"><span id="bar"></span></div><span id="count"></span></div>
+</header>
+
+<nav aria-label="Contents">
+<h3>Part 1 · Learning the Shell</h3>
+<ol>
+<li><a href="#c1"><span class="n">1</span><span class="t">What is the shell</span></a></li>
+<li><a href="#c6"><span class="n">2</span><span class="t">Redirection</span></a></li>
+</ol>
+<h3>Part 2 · Writing Shell Scripts</h3>
+<ol>
+<li><a href="#c27"><span class="n">3</span><span class="t">Branching with if</span></a></li>
+</ol>
+</nav>
+
+<main>
+<div class="part">
+<div class="part-head"><div class="eyebrow">Part 1</div><h2>Learning the Shell</h2><p>The basic language of the command line: what the shell is, redirection and pipelines.</p></div>
+<section class="ch" id="c1">
+<div class="ch-head"><span class="ch-num">01</span><h3>What Is the Shell?</h3><label><input type="checkbox" id="done-c1">Done</label></div>
+<div class="body">
+<p>This is the shortest chapter in the book (only 4 pages), but it lays the foundation for everything that follows. The goal of the chapter: <b>understand who you are actually talking to when you type a command</b>, and get comfortable with your first steps on the command line: reading the prompt, typing commands, using the history, running a few simple commands and ending the session.</p>
+<p>Beginners tend to call the whole thing “the black screen”. But if you can't tell the parts inside it apart, you will later struggle to understand why a keyboard shortcut works in one place but not in another, or why a command is “not found”.</p>
+
+<h4>1. The big picture: terminal, shell, kernel</h4>
+<p>When you type a command, <b>three layers</b> actually work together:</p>
+<pre class="diagram"><code> You press keys
+     │
+     ▼
+┌─────────────────────┐
+│ Terminal emulator   │  The window that displays text and receives your keystrokes
+│ (GNOME Terminal,    │
+│  Konsole…)          │
+└─────────┬───────────┘
+          │ passes on each character
+          ▼
+┌─────────────────────┐
+│ Shell (bash)        │  Reads the command line, parses it, finds the program,
+│                     │  asks the operating system to run it
+└─────────┬───────────┘
+          ▼
+┌─────────────────────┐
+│ Kernel (OS core)    │  Actually runs programs, manages files and RAM
+└─────────────────────┘</code></pre>
+<ul>
+<li>The <b>terminal emulator</b> is just “the screen and the keyboard”. It does not understand commands. The name “emulator” dates back to the mainframe era: people used to work at real <i>terminal</i> devices (a screen and keyboard wired to a central computer). Today, a piece of software emulates that device. KDE uses <code>konsole</code>, GNOME uses <code>gnome-terminal</code>, and the menu usually just says “Terminal”. There are many different terminals, but they all do the same job: give you access to the shell.</li>
+<li>The <b>shell</b> is “the interpreter”. The book defines it this way: the shell is a program that takes commands from the keyboard and passes them to the operating system to carry out. So when people say “the command line”, they really mean the shell.</li>
+<li>The <b>kernel</b> is the core that does the real work: running programs, reading and writing disks, allocating memory.</li>
+</ul>
+<div class="note">Understanding these three layers tells you which shortcuts are handled by the <b>terminal</b> (copy/paste, enlarging text, opening a new tab) and which are handled by the <b>shell</b> (command history, editing the command line, file name completion). To change one of them, go to the settings of the right program.</div>
+
+<h4>2. What is bash, and where did it come from?</h4>
+<p>The original Unix shell is <b><code>sh</code></b>, written by Steve Bourne, which is why it is also called the <i>Bourne shell</i>. The GNU Project wrote an improved replacement and named it <b>bash = Bourne Again SHell</b>. It's a pun: “Bourne again” sounds like “born again”.</p>
+<p>Nearly every Linux distribution (Ubuntu, Fedora, Debian…) uses bash as its default shell. Other shells exist, such as <code>zsh</code>, <code>fish</code> and <code>dash</code>, but this whole book uses bash. Check your shell:</p>
+<pre><code><span class="p">$ </span>echo $SHELL
+/bin/bash
+<span class="p">$ </span>bash --version
+GNU bash, version 5.2.21(1)-release …</code></pre>
+
+<h4>3. Reading the prompt</h4>
+<p>When you open a terminal, you see a line like this:</p>
+<pre><code>[me@linuxbox ~]$</code></pre>
+<p>This is the <b>shell prompt</b>: it appears whenever the shell is ready to accept a command. Its appearance can vary between distributions (Ubuntu shows it as <code>me@linuxbox:~$</code>), but it usually contains these parts:</p>
+<div class="tbl"><table>
+<tr><th>Part</th><th>Meaning</th></tr>
+<tr><td><code>me</code></td><td>The name of the logged-in user</td></tr>
+<tr><td><code>@linuxbox</code></td><td>The machine name</td></tr>
+<tr><td><code>~</code></td><td>The directory you are in. <code>~</code> is your home directory (covered in detail in chapter 2)</td></tr>
+<tr><td><code>$</code></td><td>You are a <b>regular user</b></td></tr>
+<tr><td><code>#</code> (instead of <code>$</code>)</td><td>You have <b>administrator (root/superuser) privileges</b></td></tr>
+</table></div>
+<div class="warn">When the prompt ends with <code>#</code>, every command you type has full power over the system: deleting system files, changing configuration, with nothing to stop it. Make a habit of <b>glancing at the prompt before pressing Enter</b>, especially when working on a server.</div>
+
+<h4>4. Your first command and what happens inside</h4>
+<p>The book has you try typing some gibberish:</p>
+<pre><code><span class="p">$ </span>kaekfjaeifj
+bash: kaekfjaeifj: command not found
+<span class="p">$ </span></code></pre>
+<p>When you press Enter, the shell roughly does the following:</p>
+<ol>
+<li>Reads the line you typed and splits it into “words” at the spaces. The first word is the <b>command name</b>; the following words are options and arguments.</li>
+<li>Works out what that name is, in this order: an <i>alias</i>? a command built into the shell (a <i>builtin</i>)? a function? or a program file in one of the directories listed in the <code>PATH</code> variable?</li>
+<li>It isn't found anywhere, so the shell reports <code>command not found</code> and shows the prompt again <b>so you can try again</b>.</li>
+</ol>
+<p>Every command returns a number when it finishes, called its <b>exit status</b>. You can see the exit status of the last command with <code>$?</code>:</p>
+<pre><code><span class="p">$ </span>kaekfjaeifj
+bash: kaekfjaeifj: command not found
+<span class="p">$ </span>echo $?
+127          <span class="c"># conventional code: "command not found"</span>
+<span class="p">$ </span>date
+Thu Nov 26 14:05:12 +07 2026
+<span class="p">$ </span>echo $?
+0            <span class="c"># 0 = success</span></code></pre>
+<p>The idea that “0 means success, anything else means an error” is very important. Chapter 27 uses it to write <code>if</code> statements in scripts.</p>
+<div class="note">The lesson here: <b>the shell doesn't guess what you mean.</b> Get one character wrong and the shell won't understand, but it won't do anything either. A <code>command not found</code> error is completely harmless.</div>
+
+<h4>5. Command history and moving the cursor</h4>
+<ul>
+<li>The <b><kbd>↑</kbd> key</b> brings back the command you just typed; keep pressing it to go further back. The <b><kbd>↓</kbd> key</b> goes the other way. This feature is called <b>command history</b>. According to the book, most Linux distributions remember about the last <b>500 commands</b> by default (newer ones often keep 1000 or more). Bash saves the history to the hidden file <code>~/.bash_history</code> when you exit.</li>
+<li>The <b><kbd>←</kbd> <kbd>→</kbd> keys</b> move the cursor to any position on the command line so you can edit it, without deleting and retyping.</li>
+</ul>
+<p>A common situation: you type a long command and get one letter wrong in the middle. Press <kbd>↑</kbd>, use <kbd>←</kbd> to reach the mistake, fix it, then press Enter. <b>You don't need to move the cursor back to the end of the line before pressing Enter</b>: the shell always takes the whole line.</p>
+<p>Chapter 8 teaches many more powerful shortcuts, such as <kbd>Ctrl</kbd>+<kbd>A</kbd> to jump to the start of the line or <kbd>Ctrl</kbd>+<kbd>R</kbd> to search the history.</p>
+
+<h4>6. The mouse, copy/paste and the Ctrl-C trap</h4>
+<p>This is where people used to Windows stumble the most.</p>
+<ul>
+<li>In a terminal, <b><kbd>Ctrl</kbd>+<kbd>C</kbd> is not copy.</b> To the shell, <kbd>Ctrl</kbd>+<kbd>C</kbd> means <b>“interrupt the running program”</b>. This convention predates Windows by a long time. If you press <kbd>Ctrl</kbd>+<kbd>C</kbd> halfway through typing, the shell discards that line and shows a new prompt. <kbd>Ctrl</kbd>+<kbd>V</kbd> isn't paste either.</li>
+<li><b>The right way to copy/paste</b> in most Linux terminals: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, or use the right-click menu.</li>
+<li><b>The traditional X Window System way</b> (X is the machinery behind the graphical desktop), which the book introduces: just highlighting text (dragging with the left mouse button or double-clicking a word) copies it into a separate buffer. Press the <b>middle mouse button</b> (the scroll wheel) to paste it at the cursor. Once you get used to it, this is very fast.</li>
+<li>The book also mentions <b>“focus follows mouse”</b> mode: a window receives your keystrokes as soon as the mouse moves over it, without clicking. GNOME/KDE use “click to focus” by default, like Windows. The author finds “focus follows mouse” handy when working with many terminal windows; you can turn it on in your window manager's settings. It's a matter of preference, not a requirement.</li>
+</ul>
+
+<h4>7. Your first four commands and how to read their output</h4>
+<p>Try typing each command. Beyond just typing them, practise <b>reading and understanding the output</b>, because that is the real skill.</p>
+<p><b><code>date</code></b>: shows the current date and time.</p>
+<pre><code><span class="p">$ </span>date
+Thu Nov 26 14:05:12 +07 2026</code></pre>
+<p><b><code>cal</code></b>: shows a calendar for the current month, with today highlighted. On some newer distributions you need to install the package that provides it (Ubuntu: <code>ncal</code>).</p>
+<pre><code><span class="p">$ </span>cal
+   November 2026
+Su Mo Tu We Th Fr Sa
+ 1  2  3  4  5  6  7
+ 8  9 10 11 12 13 14
+…</code></pre>
+<p><b><code>df</code></b> (<i>disk free</i>): free space on your drives.</p>
+<pre><code><span class="p">$ </span>df
+Filesystem   1K-blocks     Used Available Use% Mounted on
+/dev/sda2     15115452  5012392   9949716  34% /
+/dev/sda5     59631908 26545424  30008432  47% /home
+/dev/sda1       147764    17370    122765  13% /boot
+tmpfs           256856        0    256856   0% /dev/shm</code></pre>
+<ul>
+<li><code>Filesystem</code>: the disk partition. <code>/dev/sda2</code> means the first disk (<code>sda</code>), partition number 2.</li>
+<li><code>1K-blocks</code>, <code>Used</code>, <code>Available</code>: total, used and free space, counted in 1 KB blocks, so the numbers are long and hard to read.</li>
+<li><code>Use%</code>: the percentage used.</li>
+<li><code>Mounted on</code>: the directory in the directory tree where that partition is attached (chapters 2 and 15 explain what “mounting” means).</li>
+<li><code>tmpfs</code>: a file system that lives in RAM, not on a real disk.</li>
+</ul>
+<p>Numbers in KB are hard to read, so add the <code>-h</code> (<i>human-readable</i>) option:</p>
+<pre><code><span class="p">$ </span>df -h
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        15G  4.8G  9.5G  34% /</code></pre>
+<p><b><code>free</code></b>: the amount of RAM and swap.</p>
+<pre><code><span class="p">$ </span>free -h
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       4.1Gi       1.2Gi       320Mi        10Gi        11Gi
+Swap:          2.0Gi          0B       2.0Gi</code></pre>
+<ul>
+<li><code>free</code> looks very small, but <b>that doesn't mean the machine is running out of RAM</b>. Linux uses idle RAM as a disk cache (<code>buff/cache</code>) to speed things up, and gives it back as soon as a program needs it.</li>
+<li>The column to look at is <code>available</code>: the amount of RAM actually still usable by new programs.</li>
+<li><code>Swap</code> is an area on disk used as “extra RAM” when the real RAM is full. Heavy swap usage is usually a sign that the machine is short of RAM.</li>
+</ul>
+<p class="tip">The <code>free</code> output in the book (2012) has a <code>-/+ buffers/cache</code> line; newer versions have merged it into the <code>available</code> column shown above.</p>
+
+<h4>8. Ending the session and the “console behind the curtain”</h4>
+<p>There are three ways to end a terminal session:</p>
+<ul>
+<li>Type the <code>exit</code> command.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>D</kbd> on an empty line. This key means “end of input” (end of file); the shell takes it to mean you have nothing more to type.</li>
+<li>Close the terminal window.</li>
+</ul>
+<p><b>Virtual consoles:</b> even when no terminal is open, Linux keeps several command-line sessions running behind the graphical desktop. Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F1</kbd> through <kbd>F6</kbd> to switch to one: you will see a text screen asking you to log in with a user name and password. Switch between consoles with <kbd>Alt</kbd>+<kbd>F1</kbd>…<kbd>F6</kbd>. The book says you return to the graphical desktop with <kbd>Alt</kbd>+<kbd>F7</kbd>; on many newer distributions the graphical desktop is on <kbd>F1</kbd> or <kbd>F2</kbd>.</p>
+<div class="note">Virtual consoles are a lifesaver when the graphical desktop freezes: you can still switch to a console, log in, find and kill the program causing the freeze (chapter 10) without rebooting the machine.</div>
+
+<h4>Common beginner mistakes</h4>
+<ol>
+<li><b>Pressing Ctrl-C to copy.</b> The running command gets interrupted, or the line you were typing disappears. Use <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>, or highlight the text and press the middle mouse button to paste.</li>
+<li><b>Pressing Ctrl-S out of a “save” habit.</b> The terminal seems frozen: nothing you type shows up. In fact <kbd>Ctrl</kbd>+<kbd>S</kbd> only <i>pauses the output</i>; what you type is still received. Press <kbd>Ctrl</kbd>+<kbd>Q</kbd> to get the terminal going again.</li>
+<li><b>Getting upper/lower case wrong.</b> <code>Date</code> and <code>DATE</code> both report <code>command not found</code>, because Linux is fully case-sensitive, for command names and file names alike.</li>
+<li><b>Not noticing the <code>#</code> in the prompt</b> and acting carelessly while you are root. Only use root privileges when you really need them (chapter 9 teaches <code>sudo</code>).</li>
+<li><b>Panicking at <code>command not found</code>.</b> This error is harmless. Check your spelling, or the program may simply not be installed yet (chapter 14).</li>
+<li><b>Misreading the <code>free</code> output</b> and thinking the machine is out of RAM because the <code>free</code> column is small. Look at the <code>available</code> column instead.</li>
+<li><b>Thinking the terminal and the shell are the same thing</b>, then trying to change shortcuts or fonts in the wrong place. Fonts, colours and copy/paste are the terminal's job; command history and command-line editing are the shell's job.</li>
+</ol>
+
+<h4>Check yourself</h4>
+<ol class="quiz">
+<li>How does a terminal emulator differ from a shell? When you type a wrong command, “who” reports the error?<details><summary>Answer</summary><p>The terminal emulator only displays text and receives keystrokes; the shell (bash) is what reads, parses and executes commands. The message <code>bash: …: command not found</code> comes from the shell; the terminal merely displays that line.</p></details></li>
+<li>Why is the default shell on Linux called “bash”?<details><summary>Answer</summary><p>Bash stands for Bourne Again SHell: an improved replacement for <code>sh</code>, the original Unix shell written by Steve Bourne. The name is a pun on “born again”.</p></details></li>
+<li>What does the prompt <code>root@server:/etc#</code> tell you? What should you be careful about?<details><summary>Answer</summary><p>You are logged in as the user <code>root</code>, on a machine named <code>server</code>, in the <code>/etc</code> directory, and the <code>#</code> confirms you have administrator privileges. Every command has full power, so check carefully before pressing Enter, especially commands that delete or edit configuration files in <code>/etc</code>.</p></details></li>
+<li>What does Ctrl-C do in a terminal? How do you copy text?<details><summary>Answer</summary><p>Ctrl-C sends a signal that interrupts the running program (or discards the line you are halfway through typing). To copy, use Ctrl-Shift-C (and paste with Ctrl-Shift-V), or highlight the text and press the middle mouse button to paste.</p></details></li>
+<li>What number does <code>echo $?</code> print after a successful command? And after <code>command not found</code>?<details><summary>Answer</summary><p>A successful command returns <code>0</code>. When a command isn't found, bash returns <code>127</code>. Any non-zero value means an error.</p></details></li>
+<li>The terminal suddenly stops showing what you type. What do you suspect, and how do you fix it?<details><summary>Answer</summary><p>Most likely you accidentally pressed Ctrl-S, which pauses the terminal's output. Press Ctrl-Q to resume. Note that anything you typed while it was paused is still received by the shell and will appear (or be executed, if you pressed Enter).</p></details></li>
+<li>The output of <code>free -h</code> shows only 300Mi <code>free</code> but 9Gi <code>available</code>. Is the machine short of RAM?<details><summary>Answer</summary><p>No. Linux uses idle RAM as a disk cache (buff/cache) and gives it back when programs need it. The RAM actually still usable is the <code>available</code> column: 9Gi.</p></details></li>
+</ol>
+</div>
+<div class="ex"><h4>Exercises (5)</h4><ol>
+<li><div class="q"><span class="num">Exercise 1</span><span class="txt">Type a meaningless command such as <code>kaekfjaeifj</code>. What does the shell report? Then use the ↑ key to bring back the previous command.</span><span class="lv lv1">Basic</span></div><details><summary>Show solution</summary><pre><code><span class="p">$ </span>kaekfjaeifj
+bash: kaekfjaeifj: command not found
+<span class="c"># Press ↑ to bring back the command you just typed, and ↑ again to go further back in the history.</span></code></pre></details></li>
+<li><div class="q"><span class="num">Exercise 2</span><span class="txt">Display the calendar for the whole of this year, then the calendar for February 2028.</span><span class="lv lv1">Basic</span></div><details><summary>Show solution</summary><pre><code><span class="p">$ </span>cal -y     <span class="c">   # or: cal 2026</span>
+<span class="p">$ </span>cal 2 2028</code></pre></details></li>
+<li><div class="q"><span class="num">Exercise 3</span><span class="txt">View disk space and memory in an easy-to-read form (K, M, G).</span><span class="lv lv2">Intermediate</span></div><details><summary>Show solution</summary><pre><code><span class="p">$ </span>df -h
+<span class="p">$ </span>free -h</code></pre></details></li>
+<li><div class="q"><span class="num">Exercise 4</span><span class="txt">Does your prompt end with <code>$</code> or <code>#</code>? Which commands tell you which user you are logged in as and what the machine is called?</span><span class="lv lv2">Intermediate</span></div><details><summary>Show solution</summary><pre><code><span class="p">$ </span>whoami
+<span class="p">$ </span>hostname
+<span class="c"># "$" = regular user, "#" = root</span></code></pre></details></li>
+<li><div class="q"><span class="num">Exercise 5</span><span class="txt">Print the date and time in the format <code>2026-11-26 14:05</code>. (Hint: <code>man date</code>, the FORMAT section.)</span><span class="lv lv3">Advanced</span></div><details><summary>Show solution</summary><pre><code><span class="p">$ </span>date +"%Y-%m-%d %H:%M"</code></pre></details></li>
+</ol></div>
+</section>
+
+<section class="ch" id="c6">
+<div class="ch-head"><span class="ch-num">02</span><h3>Redirection</h3><label><input type="checkbox" id="done-c6">Done</label></div>
+<div class="body">
+<p>The author calls this perhaps <b>the “coolest” feature of the command line</b>: I/O redirection. It lets you change where a command’s output goes (save it to a file instead of showing it on the screen), change where a command gets its input from, and, most importantly, <b>connect several small commands into a pipeline</b> to get a big job done.</p>
+<p>This is the heart of the “Unix philosophy”: each program does <i>one</i> small thing well, and users join them together like pieces of plumbing. This chapter introduces the first “pipe fittings”: <code>cat</code>, <code>sort</code>, <code>uniq</code>, <code>wc</code>, <code>grep</code>, <code>head</code>, <code>tail</code>, <code>tee</code>. For example, counting how many compression-related programs the system has takes just one command line built from a few small tools.</p>
+
+<h4>1. The three standard streams: stdin, stdout, stderr</h4>
+<p>Most programs produce two kinds of output:</p>
+<ul>
+<li><b>The program’s results</b>: the data the program is designed to produce (for example, the file listing from <code>ls</code>).</li>
+<li><b>Status and error messages</b>: information about how the program is doing (for example, “No such file or directory”).</li>
+</ul>
+<p>In keeping with the idea that “everything is a file”, programs send their results to a special file called <b>standard output (stdout)</b> and their error messages to another file called <b>standard error (stderr)</b>. By default both are connected to the screen, so you see them mixed together. In addition, many programs take input from <b>standard input (stdin)</b>, which by default is connected to the keyboard.</p>
+<p>Internally, the shell numbers these three streams with <b>file descriptors</b>: 0, 1, 2.</p>
+<pre class="diagram"><code>                    ┌─────────────┐
+ keyboard ──(0)───► │             │ ──(1) stdout──► screen
+   stdin            │   program   │
+                    │             │ ──(2) stderr──► screen
+                    └─────────────┘
+
+ Redirection = plugging these "pipes" into a file or into another program.</code></pre>
+<div class="note">The key point: <b>redirection is done by the shell</b>, before the program runs. The program just writes to “stream 1” as usual, with no idea that the stream now flows into a file. That is why every program gets this feature without a single extra line of code.</div>
+
+<h4>2. Redirecting stdout with &gt; and &gt;&gt;</h4>
+<p>Use the <code>&gt;</code> operator followed by a file name to send stdout to a file instead of the screen. This is very handy when you want to keep the output to look at or process later:</p>
+<pre><code><span class="p">$ </span>ls -l /usr/bin &gt; ls-output.txt
+<span class="p">$ </span>ls -l ls-output.txt
+-rw-rw-r-- 1 me me 167878 … ls-output.txt   <span class="c"># a large text file</span>
+<span class="p">$ </span>less ls-output.txt</code></pre>
+<p>Now try it with a directory that does not exist:</p>
+<pre><code><span class="p">$ </span>ls -l /bin/usr &gt; ls-output.txt
+ls: cannot access '/bin/usr': No such file or directory
+<span class="p">$ </span>ls -l ls-output.txt
+-rw-rw-r-- 1 me me 0 … ls-output.txt        <span class="c"># the file is empty!</span></code></pre>
+<p>Two things need explaining:</p>
+<ul>
+<li><b>Why does the error still appear on the screen?</b> Because <code>ls</code>, like every well-written Unix program, sends errors to <b>stderr</b>, not stdout. We only redirected stdout, so the error still goes to the screen.</li>
+<li><b>Why is the file empty?</b> With <code>&gt;</code>, the shell <b>opens the file and wipes its contents (truncates it) before running the command</b>. The command produced no output, so the file is left with 0 bytes. The old data was gone the moment you pressed Enter, whether or not the command succeeded.</li>
+</ul>
+<p>This leads to a trick: use <code>&gt;</code> with no command at all to <b>empty an existing file</b> or create a new empty one:</p>
+<pre><code><span class="p">$ </span>&gt; ls-output.txt</code></pre>
+<p>To <b>append</b> to the end of a file instead of overwriting it, use <code>&gt;&gt;</code>. If the file does not exist yet, it is created, just as with <code>&gt;</code>:</p>
+<pre><code><span class="p">$ </span>ls -l /usr/bin &gt;&gt; ls-output.txt
+<span class="p">$ </span>ls -l /usr/bin &gt;&gt; ls-output.txt
+<span class="p">$ </span>ls -l /usr/bin &gt;&gt; ls-output.txt
+<span class="p">$ </span>ls -l ls-output.txt
+-rw-rw-r-- 1 me me 503634 … ls-output.txt   <span class="c"># three times as large</span></code></pre>
+<p class="tip">If you want bash to refuse to overwrite an existing file with <code>&gt;</code>, turn on <code>set -o noclobber</code>; then you have to write <code>&gt;|</code> when you really do want to overwrite.</p>
+
+<h4>3. Redirecting stderr with 2&gt;</h4>
+<p>stderr has no operator of its own. You refer to it by its file descriptor number, <b>2</b>, placed immediately before the operator:</p>
+<pre><code><span class="p">$ </span>ls -l /bin/usr 2&gt; ls-error.txt
+<span class="p">$ </span>cat ls-error.txt
+ls: cannot access '/bin/usr': No such file or directory</code></pre>
+<p>In fact, <code>&gt;</code> is just shorthand for <code>1&gt;</code>. Likewise, <code>2&gt;&gt;</code> appends errors to the end of a file.</p>
+
+<h4>4. Sending stdout and stderr to the same file</h4>
+<p>Sometimes you want to capture <i>everything</i> a command prints, both results and errors, in one file (for example, to keep a log of a long-running job). There are two ways to do it.</p>
+<p><b>The traditional way</b>, which also works with older shells:</p>
+<pre><code><span class="p">$ </span>ls -l /bin/usr &gt; ls-output.txt 2&gt;&amp;1</code></pre>
+<p>There are two redirections: first stdout is sent to the file, then <code>2&gt;&amp;1</code> means “send stream 2 to <i>wherever stream 1 is going</i>”. The <code>&amp;</code> tells the shell that <code>1</code> is a file descriptor number, not a file named “1”.</p>
+<div class="warn"><b>Order matters.</b> The shell processes redirections from left to right, and <code>2&gt;&amp;1</code> only copies the <i>current</i> destination of stream 1.
+<pre><code><span class="c"># Right: stdout → file, then stderr → (where stdout is going) = file</span>
+ls /bin/usr &gt; out.txt 2&gt;&amp;1
+
+<span class="c"># Wrong: stderr → (where stdout is going) = screen, then stdout → file</span>
+ls /bin/usr 2&gt;&amp;1 &gt; out.txt      <span class="c"># errors still go to the screen!</span></code></pre></div>
+<p><b>The short bash way</b> (recent versions):</p>
+<pre><code><span class="p">$ </span>ls -l /bin/usr &amp;&gt; ls-output.txt      <span class="c"># both streams go to the file</span>
+<span class="p">$ </span>ls -l /bin/usr &amp;&gt;&gt; ls-output.txt     <span class="c"># append (bash 4+)</span></code></pre>
+
+<h4>5. Throwing away unwanted output: /dev/null</h4>
+<p>Sometimes silence is golden: you do not want to see the output, especially error messages. The system has a special device file, <code>/dev/null</code>, called the <b>“bit bucket”</b>: it accepts anything written to it and throws it away.</p>
+<pre><code><span class="p">$ </span>ls -l /bin/usr 2&gt; /dev/null         <span class="c"># hide the error message</span>
+<span class="p">$ </span>find / -name passwd 2&gt; /dev/null    <span class="c"># real-world example: drop the flood of "Permission denied" errors</span></code></pre>
+<p>The bit bucket is such an old idea that it has become part of Unix culture: when someone says they will send your feedback to “dev null”, they mean they will ignore it.</p>
+
+<h4>6. Redirecting stdin and the cat command</h4>
+<p><code>cat</code> reads one or more files and copies their contents to stdout:</p>
+<pre><code>cat [file...]</code></pre>
+<p>You can think of <code>cat</code> as the DOS <code>TYPE</code> command: it displays short files without paging. Because it accepts several files, it can also <b>join files</b> together (the name <i>cat</i> is short for con<i>cat</i>enate, meaning to join). For example, a large file split into several parts:</p>
+<pre><code><span class="p">$ </span>cat movie.mpeg.0* &gt; movie.mpeg</code></pre>
+<p>The parts are joined in the right order, because wildcards always expand in sorted order: <code>.001</code>, <code>.002</code>, …, <code>.099</code>.</p>
+<p><b>Something interesting: <code>cat</code> with no arguments.</b></p>
+<pre><code><span class="p">$ </span>cat
+<span class="c"># … seems to hang</span></code></pre>
+<p>It is not hung. Given no file name, <code>cat</code> reads from <b>stdin</b>, and stdin is connected to the keyboard, so it is waiting for you to type. Type a line, press Enter, then press <kbd>Ctrl</kbd>+<kbd>D</kbd> to signal <b>end of file (EOF)</b>:</p>
+<pre><code><span class="p">$ </span>cat
+The quick brown fox jumped over the lazy dog.     <span class="c"># you type this</span>
+The quick brown fox jumped over the lazy dog.     <span class="c"># cat copies it to stdout</span></code></pre>
+<p>Combine this with stdout redirection and you get what the author calls “the world’s dumbest word processor”:</p>
+<pre><code><span class="p">$ </span>cat &gt; lazy_dog.txt
+The quick brown fox jumped over the lazy dog.
+<span class="c"># press Ctrl-D</span>
+<span class="p">$ </span>cat lazy_dog.txt
+The quick brown fox jumped over the lazy dog.</code></pre>
+<p>The <code>&lt;</code> operator changes the source of stdin from the keyboard to a file:</p>
+<pre><code><span class="p">$ </span>cat &lt; lazy_dog.txt
+The quick brown fox jumped over the lazy dog.</code></pre>
+<p>The result is identical to <code>cat lazy_dog.txt</code>, but the mechanism is different. With an argument, <code>cat</code> <i>opens the file itself</i>. With <code>&lt;</code>, the <i>shell</i> opens the file and connects it to stdin; <code>cat</code> just reads stdin as usual and never learns the file name. There is no particular benefit here, but it shows a mechanism that many other commands put to better use.</p>
+
+<h4>7. Pipelines: connecting one command’s stdout to another’s stdin</h4>
+<p>The ability of commands to read stdin and write stdout is put to work by a feature called the <b>pipeline</b>. The <code>|</code> (vertical bar) operator connects the stdout of one command to the stdin of the next:</p>
+<pre><code>command1 | command2</code></pre>
+<p>The first familiar command that reads stdin is <code>less</code>. Any long output can be viewed one page at a time:</p>
+<pre><code><span class="p">$ </span>ls -l /usr/bin | less</code></pre>
+<pre class="diagram"><code>  ls -l /usr/bin  ──stdout──►│pipe│──stdin──►  less  ──► screen
+   (no file is written at all; the data flows straight through memory)</code></pre>
+<p>Under the hood, the commands in a pipeline <b>run at the same time</b>. The kernel creates a small buffer in memory between them: the first command writes into it, and the next one reads from it as soon as data arrives. There is no temporary file on disk, so pipelines can handle even very large amounts of data.</p>
+<p>Note: a pipe carries only <b>stdout</b>. Errors (stderr) still go straight to the screen and do not flow through the pipe. To send errors through the pipe as well, use <code>2&gt;&amp;1 |</code> (or <code>|&amp;</code> in bash 4+).</p>
+
+<h4>8. Filters: sort, uniq, wc, grep, head, tail</h4>
+<p>Pipelines are often used to process data in complex ways by chaining several commands. Commands used like this are called <b>filters</b>: they take input, transform it, and pass it on.</p>
+<p><b><code>sort</code></b>: sorts lines. For example, to build a combined list of every program in <code>/bin</code> and <code>/usr/bin</code>:</p>
+<pre><code><span class="p">$ </span>ls /bin /usr/bin | sort | less</code></pre>
+<p><code>ls</code> given two directories produces two separately sorted lists; <code>sort</code> merges them into a single ordered list.</p>
+<p><b><code>uniq</code></b>: removes <b>adjacent</b> duplicate lines, which is why it almost always comes after <code>sort</code>. It reads stdin or a file name.</p>
+<pre><code><span class="p">$ </span>ls /bin /usr/bin | sort | uniq | less      <span class="c"># remove duplicates</span>
+<span class="p">$ </span>ls /bin /usr/bin | sort | uniq -d | less   <span class="c"># show only the duplicated lines</span></code></pre>
+<p><b><code>wc</code></b> (word count): counts lines, words and bytes.</p>
+<pre><code><span class="p">$ </span>wc ls-output.txt
+ 7902  64566 503634 ls-output.txt     <span class="c"># lines, words, bytes</span>
+<span class="p">$ </span>ls /bin /usr/bin | sort | uniq | wc -l
+2728                                  <span class="c"># -l: count lines only</span></code></pre>
+<p>Adding <code>wc -l</code> to the end of a pipeline is a very handy way to <b>count</b> anything.</p>
+<p><b><code>grep</code></b>: prints the lines that contain a pattern.</p>
+<pre><code>grep pattern [file...]</code></pre>
+<p>Patterns can be very elaborate (regular expressions, chapter 19); for now we will use only simple strings. For example, to find programs with “zip” in their name and see which compression tools the system has:</p>
+<pre><code><span class="p">$ </span>ls /bin /usr/bin | sort | uniq | grep zip
+bunzip2
+bzip2
+gunzip
+gzip
+unzip
+zip
+…</code></pre>
+<p>Two commonly used options: <code>-i</code> ignores case (normally grep is case-sensitive), and <code>-v</code> prints only the lines that do <b>not</b> match.</p>
+<p><b><code>head</code> / <code>tail</code></b>: print the first / last 10 lines (change the number of lines with <code>-n</code>).</p>
+<pre><code><span class="p">$ </span>head -n 5 ls-output.txt
+<span class="p">$ </span>tail -n 5 ls-output.txt
+<span class="p">$ </span>ls /usr/bin | tail -n 5</code></pre>
+<p><code>tail -f</code> (follow) <b>watches a file in real time</b>: new lines written to the file appear immediately. This is very useful for watching logs while tracking down a problem. Press <kbd>Ctrl</kbd>+<kbd>C</kbd> to stop.</p>
+<pre><code><span class="p">$ </span>sudo tail -f /var/log/syslog      <span class="c"># the book uses /var/log/messages (Fedora)</span>
+<span class="p">$ </span>journalctl -f                     <span class="c"># the equivalent on systems that use systemd</span></code></pre>
+<p>On some distributions, reading logs requires root privileges, because logs can contain security-sensitive information.</p>
+
+<h4>9. tee: a T-fitting on the pipe</h4>
+<p>Following the plumbing analogy, <code>tee</code> installs a <b>T</b>-shaped fitting: it reads stdin and copies it to stdout so the data keeps flowing, <b>while also</b> writing it to one or more files. Use it to capture data in the middle of a pipeline:</p>
+<pre><code><span class="p">$ </span>ls /usr/bin | tee ls.txt | grep zip</code></pre>
+<pre class="diagram"><code>  ls /usr/bin ──► tee ──► grep zip ──► screen (only lines with "zip")
+                   │
+                   └──► ls.txt (the full list)</code></pre>
+<p>Another common use: writing to a file that needs root privileges. <code>sudo echo "x" &gt; /etc/file</code> fails, because the redirection is performed by your own shell (which does not have root privileges). The right way is <code>echo "x" | sudo tee /etc/file</code>.</p>
+
+<h4>10. Linux is about imagination</h4>
+<p>At the end of the chapter, the author offers a comparison: Windows is like a handheld game console, with the games sealed inside cartridges, so you can only play what someone else decided you need. Linux is like a giant construction set: a pile of steel girders, nuts and bolts, gears and motors, plus a few suggestions about what to build. After you build a few models, you start coming up with your own ideas, and you never have to go back to the store, because you already have everything. Redirection and pipelines are how you “assemble” small tools into exactly what you need.</p>
+
+<h4>Common beginner mistakes</h4>
+<ol>
+<li><b>Using &gt; when you meant to append.</b> <code>echo "new line" &gt; notes.txt</code> wipes out the old contents of notes.txt. To add to the end, use <code>&gt;&gt;</code>.</li>
+<li><b>Reading and writing the same file in one command.</b> <code>sort data.txt &gt; data.txt</code> leaves data.txt empty: the shell truncates the file before <code>sort</code> gets a chance to read it. Write to a different file and then rename it: <code>sort data.txt &gt; tmp &amp;&amp; mv tmp data.txt</code>.</li>
+<li><b>Putting <code>2&gt;&amp;1</code> in the wrong place.</b> <code>command 2&gt;&amp;1 &gt; log.txt</code> still sends errors to the screen. Write <code>command &gt; log.txt 2&gt;&amp;1</code> or <code>command &amp;&gt; log.txt</code>.</li>
+<li><b>Confusing <code>|</code> with <code>&gt;</code>.</b> <code>ls &gt; less</code> does not page the output; it creates a file named “less”. Worse, running a command like <code>ls &gt; less</code> as root inside <code>/usr/bin</code> overwrites the <code>less</code> program itself. Use <code>|</code> to connect two commands and <code>&gt;</code> to write to a file.</li>
+<li><b>Using <code>uniq</code> without <code>sort</code> first.</b> <code>uniq</code> only removes <i>adjacent</i> duplicate lines, so an unsorted list still contains duplicates. Always write <code>sort | uniq</code> (or <code>sort -u</code>).</li>
+<li><b>Typing <code>cat</code> with no arguments and thinking the machine has hung.</b> <code>cat</code> is waiting to read from the keyboard. Press <kbd>Ctrl</kbd>+<kbd>D</kbd> to end the input, or <kbd>Ctrl</kbd>+<kbd>C</kbd> to cancel.</li>
+<li><b>Assuming errors flow through a pipe.</b> <code>command | grep error</code> does not catch error messages, because they go to stderr. Use <code>command 2&gt;&amp;1 | grep error</code>.</li>
+</ol>
+
+<h4>Check yourself</h4>
+<ol class="quiz">
+<li>What are the three standard streams, what is the file descriptor number of each, and what are they connected to by default?<details><summary>Answer</summary><p>stdin (0) is connected to the keyboard, stdout (1) to the screen, and stderr (2) to the screen.</p></details></li>
+<li>Why, after the command <code>ls /nonexistent &gt; out.txt</code>, does the error still appear and out.txt end up empty?<details><summary>Answer</summary><p>The error goes to stderr, and we only redirected stdout. The file is empty because <code>&gt;</code> makes the shell wipe the file’s contents before running the command, and the command writes nothing to stdout.</p></details></li>
+<li>Explain why <code>cmd &gt; f 2&gt;&amp;1</code> and <code>cmd 2&gt;&amp;1 &gt; f</code> give different results.<details><summary>Answer</summary><p>The shell works from left to right; <code>2&gt;&amp;1</code> sends stderr to wherever stdout is going <i>at that moment</i>. Version 1: stdout already goes to f, so stderr also goes to f. Version 2: at that moment stdout is still the screen, so stderr goes to the screen, and then only stdout is redirected to f.</p></details></li>
+<li>Running <code>find / -name "*.conf"</code> produces hundreds of “Permission denied” lines. How do you see only the results?<details><summary>Answer</summary><p><code>find / -name "*.conf" 2&gt; /dev/null</code>: send stderr to the bit bucket.</p></details></li>
+<li>How do <code>cat file.txt</code> and <code>cat &lt; file.txt</code> differ in how they work?<details><summary>Answer</summary><p>Version 1: <code>cat</code> receives the file name as an argument and opens the file itself. Version 2: the shell opens the file and connects it to the stdin of <code>cat</code>; <code>cat</code> just reads stdin and does not know the file name. What you see on the screen is the same.</p></details></li>
+<li>Write a single command line that counts the programs in <code>/bin</code> and <code>/usr/bin</code> with “zip” in their name, without counting duplicates.<details><summary>Answer</summary><p><code>ls /bin /usr/bin | sort | uniq | grep zip | wc -l</code></p></details></li>
+<li>You want to watch the output of a long command on the screen and also save all of it to a file. What do you use?<details><summary>Answer</summary><p><code>tee</code>: <code>command | tee output.txt</code>. To save the errors too: <code>command 2&gt;&amp;1 | tee output.txt</code>.</p></details></li>
+</ol>
+</div>
+<div class="ex"><h4>Exercises (5)</h4><ol>
+<li><div class="q"><span class="num">Exercise 1</span><span class="txt">Save the listing of <code>/usr/bin</code> to <code>ls.txt</code>, then append the listing of <code>/bin</code> to the same file.</span><span class="lv lv1">Basic</span></div><details><summary>Show solution</summary><pre><code><span class="p">$ </span>ls /usr/bin &gt; ls.txt
+<span class="p">$ </span>ls /bin &gt;&gt; ls.txt</code></pre></details></li>
+<li><div class="q"><span class="num">Exercise 2</span><span class="txt">Run <code>ls /etc /nonexistent</code>, writing the normal output to <code>ok.txt</code> and the errors to <code>err.txt</code>.</span><span class="lv lv1">Basic</span></div><details><summary>Show solution</summary><pre><code><span class="p">$ </span>ls /etc /nonexistent &gt; ok.txt 2&gt; err.txt</code></pre></details></li>
+<li><div class="q"><span class="num">Exercise 3</span><span class="txt">Count the programs in <code>/usr/bin</code> that have “zip” in their name.</span><span class="lv lv2">Intermediate</span></div><details><summary>Show solution</summary><pre><code><span class="p">$ </span>ls /usr/bin | grep zip | wc -l
+<span class="c"># or: ls /usr/bin | grep -c zip</span></code></pre></details></li>
+<li><div class="q"><span class="num">Exercise 4</span><span class="txt">Print the last 5 programs (in alphabetical order) in <code>/usr/bin</code> and at the same time save the whole list to a file.</span><span class="lv lv2">Intermediate</span></div><details><summary>Show solution</summary><pre><code><span class="p">$ </span>ls /usr/bin | tee all.txt | tail -n 5</code></pre></details></li>
+<li><div class="q"><span class="num">Exercise 5</span><span class="txt">How do <code>ls /bin /nonexistent &gt; out.txt 2&gt;&amp;1</code> and <code>ls /bin /nonexistent 2&gt;&amp;1 &gt; out.txt</code> differ? Try them.</span><span class="lv lv3">Advanced</span></div><details><summary>Show solution</summary><pre><code><span class="c"># Version 1: stdout goes to the file first, then stderr "follows" stdout → both end up in out.txt.</span>
+<span class="c"># Version 2: stderr is joined to stdout while stdout is still the screen → the errors still show on the screen.</span></code></pre></details></li>
+</ol></div>
+</section>
+</div>
+
+<div class="part">
+<div class="part-head"><div class="eyebrow">Part 2</div><h2>Writing Shell Scripts</h2><p>Programming in bash to automate work.</p></div>
+<section class="ch" id="c27">
+<div class="ch-head"><span class="ch-num">03</span><h3>Flow Control: Branching with if</h3><label><input type="checkbox" id="done-c27">Done</label></div>
+<div class="body">
+<p>Chapter 26 left us with a question: how can <code>sys_info_page</code> <b>adapt to the privileges of whoever runs it</b>? For root, it should report the disk usage of every home directory; for an ordinary user, only that user's own directory. To do that, the script has to "change direction" based on the result of a test. In programming, this is called <b>branching</b>.</p>
+<p>Chapter 27 introduces the <code>if</code> command, but more importantly it explains the <b>real mechanism</b> behind it: the <b>exit status</b>. This is where bash differs sharply from the programming languages you may know, and misunderstanding it is the root of a great many bugs. The chapter then covers three ways to write conditions (<code>test</code>/<code>[ ]</code>, <code>[[ ]]</code>, <code>(( ))</code>), how to combine conditions, and the two control operators <code>&amp;&amp;</code> and <code>||</code>.</p>
+
+<h4>1. What is branching?</h4>
+<p>Let's write the logic in "pseudocode", a made-up program language meant for human readers:</p>
+<pre><code>X = 5
+If X = 5, then:
+    Say "X equals 5."
+Otherwise:
+    Say "X is not equal to 5."</code></pre>
+<p>Depending on the condition "Is X equal to 5?", the program does one of two things. In the shell:</p>
+<pre><code>x=5
+if [ $x = 5 ]; then
+    echo "x equals 5."
+else
+    echo "x does not equal 5."
+fi</code></pre>
+<p>You can also type it straight at the command line as a single line:</p>
+<pre><code><span class="p">$ </span>x=5
+<span class="p">$ </span>if [ $x = 5 ]; then echo "equals 5"; else echo "does not equal 5"; fi
+equals 5
+<span class="p">$ </span>x=0
+<span class="p">$ </span>if [ $x = 5 ]; then echo "equals 5"; else echo "does not equal 5"; fi
+does not equal 5</code></pre>
+<p>The full syntax of <code>if</code>:</p>
+<pre><code>if commands; then
+    commands
+[elif commands; then
+    commands...]
+[else
+    commands]
+fi</code></pre>
+<p>The parts in square brackets are optional. <code>elif</code> is short for "else if" and can be repeated as many times as needed. The closing keyword is <code>fi</code> (<code>if</code> spelled backward). Notice that what follows <code>if</code> is not "a condition" but <b>"commands"</b>. To understand why, you need to know how the shell judges whether a command succeeded or failed.</p>
+
+<h4>2. Exit status: every command "reports" its result</h4>
+<p>When it finishes, every command (including the scripts and functions you write) hands the system a number called its <b>exit status</b>: an integer from 0 to 255. By convention, <b>0 means success</b> and <b>any other value means failure</b>. The special parameter <code>$?</code> holds the exit status of the command that just ran:</p>
+<pre><code><span class="p">$ </span>ls -d /usr/bin
+/usr/bin
+<span class="p">$ </span>echo $?
+0
+<span class="p">$ </span>ls -d /bin/usr
+ls: cannot access /bin/usr: No such file or directory
+<span class="p">$ </span>echo $?
+2</code></pre>
+<p>Why is "success" 0, the opposite of the usual habit of 1 = true? Because there is <b>only one way to succeed</b> but <b>many ways to fail</b>. Nonzero values are used to tell kinds of errors apart: <code>ls</code> returns 2 on a serious error, <code>grep</code> returns 1 when it finds nothing and 2 on a real error, and <code>command not found</code> is 127. Many simple commands just return 1 on any error. The <code>man</code> pages of many commands have an "EXIT STATUS" section explaining the codes. But <b>0 always means success</b>.</p>
+<p>Bash has two extremely simple builtins that do nothing except return an exit status: <code>true</code> always succeeds (0) and <code>false</code> always fails (1):</p>
+<pre><code><span class="p">$ </span>true;  echo $?
+0
+<span class="p">$ </span>false; echo $?
+1</code></pre>
+
+<h4>3. What does <code>if</code> really do?</h4>
+<p>This is the key point of the whole chapter: <b><code>if</code> does not evaluate a true/false expression</b>. It <b>runs a command</b> and looks at its <b>exit status</b>. On success (0) it takes the <code>then</code> branch; on failure it goes to <code>elif</code>/<code>else</code>.</p>
+<pre><code><span class="p">$ </span>if true; then echo "It's true."; fi
+It's true.
+<span class="p">$ </span>if false; then echo "It's true."; fi
+<span class="p">$ </span></code></pre>
+<p>If <code>if</code> is followed by a list of commands, only the <b>last command</b> decides:</p>
+<pre><code><span class="p">$ </span>if false; true; then echo "It's true."; fi
+It's true.
+<span class="p">$ </span>if true; false; then echo "It's true."; fi
+<span class="p">$ </span></code></pre>
+<pre class="diagram"><code>   if  COMMAND ; then  A ; else  B ; fi
+        │
+        ▼
+   run COMMAND  ──►  exit status = ?
+                       │
+              ┌────────┴────────┐
+            = 0               ≠ 0
+         (success)         (failure)
+              │                 │
+              ▼                 ▼
+           run A             run B</code></pre>
+<p>The practical consequence: any command can serve as a condition. For example, <code>if grep -q root /etc/passwd; then …</code> branches on whether <code>grep</code> found a match, with no <code>[ ]</code> needed at all.</p>
+
+<h4>4. <code>test</code> and <code>[ ]</code>: a command built for testing</h4>
+<p>So what is <code>[ $x = 5 ]</code> in the first example? It is the <b><code>test</code></b> command, the command used with <code>if</code> most often. It has two equivalent forms:</p>
+<pre><code>test expression
+[ expression ]</code></pre>
+<p><code>test</code> evaluates the expression: if it is true, it returns exit status 0; if false, 1. The second form looks like special syntax, but <code>[</code> is actually <b>the name of a command</b> (there is even a file <code>/usr/bin/[</code>), and <code>]</code> is just the final argument this command requires. Knowing this immediately explains why the spaces are mandatory:</p>
+<pre class="diagram"><code>  [ "$x" = 5 ]
+  │  │    │ │ └── argument 4: "]"  (required)
+  │  │    │ └──── argument 3: "5"
+  │  │    └────── argument 2: "="
+  │  └─────────── argument 1: the value of x
+  └────────────── command name: "["
+
+  [$x = 5]  →  the shell looks for a command named "[5" → command not found</code></pre>
+<p>Because <code>[</code> is an ordinary command, all of its arguments go through shell expansion <b>before</b> <code>[</code> receives them. This is the source of many of the bugs described later.</p>
+
+<h4>5. The three groups of <code>test</code> expressions</h4>
+<p><b>File expressions</b>, the most commonly used ones:</p>
+<div class="tbl"><table>
+<tr><th>Expression</th><th>True if</th></tr>
+<tr><td><code>-e file</code></td><td>the file exists</td></tr>
+<tr><td><code>-f file</code></td><td>it exists and is a regular file</td></tr>
+<tr><td><code>-d file</code></td><td>it exists and is a directory</td></tr>
+<tr><td><code>-L file</code></td><td>it is a symbolic link</td></tr>
+<tr><td><code>-r</code> / <code>-w</code> / <code>-x file</code></td><td>the current user can read / write / execute it</td></tr>
+<tr><td><code>-s file</code></td><td>it exists and its size is greater than 0</td></tr>
+<tr><td><code>f1 -nt f2</code> / <code>f1 -ot f2</code></td><td>f1 is newer / older than f2</td></tr>
+<tr><td><code>f1 -ef f2</code></td><td>both names point to the same file (same inode, hard link)</td></tr>
+<tr><td><code>-t fd</code></td><td>file descriptor fd is connected to a terminal (tells you whether stdin/stdout is redirected)</td></tr>
+</table></div>
+<p>The book also lists expressions for device files (<code>-b</code>, <code>-c</code>), named pipes (<code>-p</code>), sockets (<code>-S</code>), the setuid/setgid/sticky bits (<code>-u</code>, <code>-g</code>, <code>-k</code>), and ownership (<code>-O</code>, <code>-G</code>). A demonstration script:</p>
+<pre><code>#!/bin/bash
+<span class="c"># test-file: Evaluate the status of a file</span>
+FILE=~/.bashrc
+if [ -e "$FILE" ]; then
+    if [ -f "$FILE" ]; then
+        echo "$FILE is a regular file."
+    fi
+    if [ -d "$FILE" ]; then
+        echo "$FILE is a directory."
+    fi
+    if [ -r "$FILE" ]; then
+        echo "$FILE is readable."
+    fi
+    if [ -w "$FILE" ]; then
+        echo "$FILE is writable."
+    fi
+    if [ -x "$FILE" ]; then
+        echo "$FILE is executable/searchable."
+    fi
+else
+    echo "$FILE does not exist"
+    exit 1
+fi
+exit</code></pre>
+<p>Two details in this script are worth learning:</p>
+<ul>
+<li><b><code>"$FILE"</code> is in double quotes.</b> It isn't required, but it is a defensive measure: if the variable is empty, <code>[ -e $FILE ]</code> becomes <code>[ -e ]</code>, and <code>test</code> treats <code>-e</code> as an ordinary string rather than an operator, giving a wrong result. With double quotes, the operator always has a string to go with it, even if that string is empty.</li>
+<li><b>The <code>exit</code> command.</b> <code>exit</code> accepts an optional argument and uses it as the exit status of the <b>script</b>. Without an argument, the default is the exit status of the last command run. Thanks to <code>exit 1</code>, the script tells its caller that it failed when the file does not exist. Another script could then use this script in an <code>if</code>. The final <code>exit</code> line is just a formality, since the script ends on its own when it reaches the end of the file.</li>
+</ul>
+<p>Functions return an exit status the same way, using <code>return n</code>. To turn the script above into a <code>test_file</code> function to embed in a larger program, just change <code>exit 1</code> to <code>return 1</code>. Note that <code>exit</code> inside a function ends the <b>whole script</b>, not just the function.</p>
+
+<p><b>String expressions:</b></p>
+<div class="tbl"><table>
+<tr><th>Expression</th><th>True if</th></tr>
+<tr><td><code>string</code> · <code>-n string</code></td><td>the string is not empty</td></tr>
+<tr><td><code>-z string</code></td><td>the string is empty</td></tr>
+<tr><td><code>s1 = s2</code> · <code>s1 == s2</code></td><td>the two strings are equal</td></tr>
+<tr><td><code>s1 != s2</code></td><td>they are different</td></tr>
+<tr><td><code>s1 \&gt; s2</code> · <code>s1 \&lt; s2</code></td><td>s1 sorts after / before s2 in dictionary order</td></tr>
+</table></div>
+<div class="warn">With <code>test</code>/<code>[ ]</code>, the <code>&gt;</code> and <code>&lt;</code> operators <b>must</b> be quoted or escaped with <code>\</code>. Otherwise the shell treats them as <b>redirection</b>: <code>[ "$a" &gt; "$b" ]</code> creates (or overwrites) a file named after the value of <code>$b</code>, and always returns "true". The consequences can be nasty.</div>
+<p>The book's example evaluates an answer:</p>
+<pre><code>#!/bin/bash
+<span class="c"># test-string: evaluate the value of a string</span>
+ANSWER=maybe
+if [ -z "$ANSWER" ]; then
+    echo "There is no answer." &gt;&amp;2
+    exit 1
+fi
+if [ "$ANSWER" = "yes" ]; then
+    echo "The answer is YES."
+elif [ "$ANSWER" = "no" ]; then
+    echo "The answer is NO."
+elif [ "$ANSWER" = "maybe" ]; then
+    echo "The answer is MAYBE."
+else
+    echo "The answer is UNKNOWN."
+fi</code></pre>
+<p>Note the <code>&gt;&amp;2</code>: the error message is sent to <b>stderr</b> instead of stdout. This is the "right" way to do it: if the user redirects the script's output to a file, the error message still shows up on the screen instead of getting mixed into the data.</p>
+
+<p><b>Integer expressions:</b> <code>-eq</code> (equal), <code>-ne</code> (not equal), <code>-lt</code> (less than), <code>-le</code> (less than or equal), <code>-gt</code> (greater than), <code>-ge</code> (greater than or equal). Why not use <code>=</code> and <code>&lt;</code>? Because <code>=</code> compares <b>strings</b> (<code>"05" = "5"</code> is false, but <code>05 -eq 5</code> is true), and <code>&lt;</code> is redirection.</p>
+<pre><code>#!/bin/bash
+<span class="c"># test-integer: evaluate the value of an integer.</span>
+INT=-5
+if [ -z "$INT" ]; then
+    echo "INT is empty." &gt;&amp;2
+    exit 1
+fi
+if [ $INT -eq 0 ]; then
+    echo "INT is zero."
+else
+    if [ $INT -lt 0 ]; then
+        echo "INT is negative."
+    else
+        echo "INT is positive."
+    fi
+    if [ $((INT % 2)) -eq 0 ]; then
+        echo "INT is even."
+    else
+        echo "INT is odd."
+    fi
+fi</code></pre>
+<p>A trick for checking even/odd: the <b>remainder</b> operator <code>%</code>. A number whose remainder when divided by 2 is 0 is even.</p>
+
+<h4>6. <code>[[ ]]</code>: the modern version of <code>test</code></h4>
+<p>Bash has a <b>compound command</b> that serves as an upgraded replacement for <code>test</code>: <code>[[ expression ]]</code>. It supports every <code>test</code> expression, plus two important features.</p>
+<p><b>Regex matching with <code>=~</code>.</b> The <code>test-integer</code> script above breaks if <code>INT</code> contains anything other than an integer. Use an extended regex (chapter 19) to check first:</p>
+<pre><code>#!/bin/bash
+<span class="c"># test-integer2: evaluate the value of an integer.</span>
+INT=-5
+if [[ "$INT" =~ ^-?[0-9]+$ ]]; then
+    if [ $INT -eq 0 ]; then
+        echo "INT is zero."
+    else
+        if [ $INT -lt 0 ]; then
+            echo "INT is negative."
+        else
+            echo "INT is positive."
+        fi
+        if [ $((INT % 2)) -eq 0 ]; then
+            echo "INT is even."
+        else
+            echo "INT is odd."
+        fi
+    fi
+else
+    echo "INT is not an integer." &gt;&amp;2
+    exit 1
+fi</code></pre>
+<p>The regex <code>^-?[0-9]+$</code> means: from the start of the string, an optional minus sign, then one or more digits, up to the end of the string. It also rules out the empty string. This is the <b>input validation</b> technique you will use a lot from chapter 28 on.</p>
+<p><b>Wildcard pattern matching with <code>==</code>.</b> Inside <code>[[ ]]</code>, the right-hand side of <code>==</code> is treated as a pathname pattern:</p>
+<pre><code><span class="p">$ </span>FILE=foo.bar
+<span class="p">$ </span>if [[ $FILE == foo.* ]]; then
+&gt; echo "$FILE matches pattern 'foo.*'"
+&gt; fi
+foo.bar matches pattern 'foo.*'</code></pre>
+<p><b>Why is <code>[[ ]]</code> safer?</b> Because it is <b>shell syntax</b>, not a command that takes arguments. The shell understands its contents directly: no word splitting of variables, no unintended wildcard expansion, and <code>&amp;&amp;</code>, <code>||</code>, <code>&lt;</code>, <code>&gt;</code>, <code>( )</code> have logical meanings instead of being redirections. An empty variable does not break the expression.</p>
+
+<h4>7. <code>(( ))</code>: for integers only</h4>
+<p><code>(( ))</code> is a compound command that performs an <b>arithmetic test</b>: if the expression's result is <b>nonzero</b>, it counts as true (exit status 0); if it is zero, false. Chapter 34 covers arithmetic in full.</p>
+<pre><code><span class="p">$ </span>if ((1)); then echo "It is true."; fi
+It is true.
+<span class="p">$ </span>if ((0)); then echo "It is true."; fi
+<span class="p">$ </span></code></pre>
+<div class="note">Don't confuse two opposite conventions: inside <code>(( ))</code>, a <b>nonzero value is true</b> (as in math and the C language), whereas an <b>exit status of 0 means success</b>. <code>(( ))</code> bridges the two: when the expression has a nonzero value, it returns exit status 0.</div>
+<p>Rewriting the comparison part of <code>test-integer2</code> more naturally:</p>
+<pre><code>if ((INT == 0)); then
+    echo "INT is zero."
+else
+    if ((INT &lt; 0)); then
+        echo "INT is negative."
+    else
+        echo "INT is positive."
+    fi
+    if (( ((INT % 2)) == 0)); then
+        echo "INT is even."
+    else
+        echo "INT is odd."
+    fi
+fi</code></pre>
+<p>Inside <code>(( ))</code> you can use <code>&lt;</code>, <code>&gt;</code> and <code>==</code> as in math, and <b>no <code>$</code> is needed before variable names</b>. Because <code>(( ))</code> is shell syntax and works only with integers, it recognizes variable names directly.</p>
+
+<h4>8. Combining expressions</h4>
+<p>The three logical operations AND, OR and NOT are written differently depending on the tool:</p>
+<div class="tbl"><table>
+<tr><th>Operation</th><th><code>test</code> / <code>[ ]</code></th><th><code>[[ ]]</code> and <code>(( ))</code></th></tr>
+<tr><td>AND</td><td><code>-a</code></td><td><code>&amp;&amp;</code></td></tr>
+<tr><td>OR</td><td><code>-o</code></td><td><code>||</code></td></tr>
+<tr><td>NOT</td><td><code>!</code></td><td><code>!</code></td></tr>
+</table></div>
+<p>Checking whether a number is in the range 1–100:</p>
+<pre><code>MIN_VAL=1
+MAX_VAL=100
+INT=50
+if [[ "$INT" =~ ^-?[0-9]+$ ]]; then
+    if [[ INT -ge MIN_VAL &amp;&amp; INT -le MAX_VAL ]]; then
+        echo "$INT is within $MIN_VAL to $MAX_VAL."
+    else
+        echo "$INT is out of range."
+    fi
+else
+    echo "INT is not an integer." &gt;&amp;2
+    exit 1
+fi</code></pre>
+<p>With <code>test</code> you would write: <code>if [ $INT -ge $MIN_VAL -a $INT -le $MAX_VAL ]; then</code>.</p>
+<p>To invert the condition and find numbers <b>outside</b> the range, note the grouping parentheses:</p>
+<pre><code>if [[ ! (INT -ge MIN_VAL &amp;&amp; INT -le MAX_VAL) ]]; then
+    echo "$INT is outside $MIN_VAL to $MAX_VAL."
+fi
+<span class="c"># With test, the parentheses must be escaped because they are shell special characters:</span>
+if [ ! \( $INT -ge $MIN_VAL -a $INT -le $MAX_VAL \) ]; then
+    echo "$INT is outside $MIN_VAL to $MAX_VAL."
+fi</code></pre>
+<p>Without the parentheses, <code>!</code> applies only to the first expression, not to the whole combination. With <code>test</code>, every operator is an <b>argument to the command</b>, so bash special characters such as <code>&lt;</code>, <code>&gt;</code>, <code>(</code> and <code>)</code> must be quoted or escaped.</p>
+<p><b>Should you use <code>test</code> or <code>[[ ]]</code>?</b> <code>test</code> is traditional and part of the POSIX standard, so it runs in every sh-style shell; you need to know it because it shows up everywhere. <code>[[ ]]</code> exists only in bash (and a few modern shells), but it is clearly more useful and easier to get right. The author devotes a whole passage to "portability": traditional Unix folks want every script to run on every Unix system, but that forces you to use "lowest common denominator" techniques. In the author's view, bash can be installed for free on almost any system, so go ahead and use bash's features.</p>
+
+<h4>9. The control operators <code>&amp;&amp;</code> and <code>||</code>: another way to branch</h4>
+<pre><code>command1 &amp;&amp; command2      <span class="c"># run command2 ONLY IF command1 succeeds</span>
+command1 || command2      <span class="c"># run command2 ONLY IF command1 fails</span></code></pre>
+<p>Both are also based on exit status. Practical examples:</p>
+<pre><code><span class="p">$ </span>mkdir temp &amp;&amp; cd temp      <span class="c"># cd only if the directory was created successfully</span>
+<span class="p">$ </span>[ -d temp ] || mkdir temp  <span class="c"># create it only if it doesn't exist yet</span></code></pre>
+<p>In scripts, the following pattern is very common for tidy error handling:</p>
+<pre><code>[ -d temp ] || exit 1       <span class="c"># the script needs the temp directory; if it's missing, stop with code 1</span></code></pre>
+
+<h4>10. Finishing <code>report_home_space</code></h4>
+<p>Back to the question from the start of the chapter. With <code>if</code>, we can make the function adapt to the privileges of whoever runs it:</p>
+<pre><code>report_home_space () {
+    if [[ $(id -u) -eq 0 ]]; then
+        cat &lt;&lt;- _EOF_
+            &lt;H2&gt;Home Space Utilization (All Users)&lt;/H2&gt;
+            &lt;PRE&gt;$(du -sh /home/*)&lt;/PRE&gt;
+            _EOF_
+    else
+        cat &lt;&lt;- _EOF_
+            &lt;H2&gt;Home Space Utilization ($USER)&lt;/H2&gt;
+            &lt;PRE&gt;$(du -sh $HOME)&lt;/PRE&gt;
+            _EOF_
+    fi
+    return
+}</code></pre>
+<p><code>id -u</code> prints the effective <b>user ID</b> (UID). Root <b>always has UID 0</b>, and every other user has a UID greater than 0. Based on that, the function picks one of two here documents: for root, it reports every home directory; for an ordinary user, only that user's own directory. After this chapter, the book sets <code>sys_info_page</code> aside to teach some more necessary skills, and comes back to it in chapter 32.</p>
+
+<h4>Common beginner mistakes</h4>
+<ol>
+<li><b>Missing spaces inside <code>[ ]</code></b>: <code>[$x = 5]</code> reports <code>[5: command not found</code>, while <code>[ $x=5 ]</code> is always "true" because <code>test</code> receives a single string <code>5=5</code> (a non-empty string). Remember that <code>[</code> is a command: every part must be separated by spaces, including before <code>]</code>.</li>
+<li><b>Unquoted empty variables</b>: <code>[ $x = 5 ]</code> with an empty <code>x</code> becomes <code>[ = 5 ]</code> and reports <code>unary operator expected</code>. Always write <code>[ "$x" = 5 ]</code>, or use <code>[[ ]]</code>.</li>
+<li><b>Using <code>&gt;</code> to compare inside <code>[ ]</code></b>: <code>[ $a &gt; $b ]</code> compares nothing; it creates a file named after the value of <code>$b</code> and is always true. For numbers use <code>-gt</code> or <code>(( a &gt; b ))</code>; for strings use <code>\&gt;</code> or <code>[[ $a &gt; $b ]]</code>.</li>
+<li><b>Using <code>=</code> to compare numbers</b>: <code>[ "$n" = 5 ]</code> compares strings, so <code>05</code> is not equal to <code>5</code>. For integers use <code>-eq</code> or <code>((n == 5))</code>.</li>
+<li><b>Writing <code>=</code> inside <code>(( ))</code></b>: <code>if (( x = 5 ))</code> is an <b>assignment</b>; its result, 5, is nonzero, so it is always true, and it also changes the value of <code>x</code>. A comparison must use <code>==</code>.</li>
+<li><b>Missing <code>;</code> or newline before <code>then</code></b>: <code>if [ -f f ] then</code> makes <code>then</code> an argument, and bash reports the error on a later line (usually <code>else</code> or <code>fi</code>), sending you to look in the wrong place. Write <code>if [ -f f ]; then</code> or put <code>then</code> on its own line.</li>
+<li><b>Treating <code>a &amp;&amp; b || c</code> as if/else</b>: if <code>a</code> succeeds but <code>b</code> fails, <code>c</code> runs too. For example, <code>cd dir &amp;&amp; rm file || echo "cd error"</code> prints "cd error" even when it is <code>rm</code> that failed. When the logic matters, use a full <code>if</code>.</li>
+</ol>
+
+<h4>Check yourself</h4>
+<ol class="quiz">
+<li>Is what follows the <code>if</code> keyword "a condition" or "a command"? What does <code>if</code> rely on to choose a branch?<details><summary>Answer</summary><p>A command (or a list of commands). <code>if</code> runs it and looks at the exit status of the last command: 0 (success) runs the <code>then</code> branch; nonzero runs <code>elif</code>/<code>else</code>.</p></details></li>
+<li>Why does the "0 means success" convention make sense?<details><summary>Answer</summary><p>Because there is only one way to succeed but many kinds of failure. Nonzero values (1–255) are used to tell kinds of errors apart; for example, 127 means the command was not found.</p></details></li>
+<li>What is <code>[</code>? Use that to explain why <code>[$x = 5]</code> fails.<details><summary>Answer</summary><p><code>[</code> is a command (equivalent to <code>test</code>), and <code>]</code> is its required final argument. Without the space, the shell joins <code>[</code> with the value of <code>x</code> into a command name such as <code>[5</code>, which doesn't exist, so it reports <code>command not found</code>.</p></details></li>
+<li>What happens when you run <code>[ "$a" &gt; "$b" ]</code>? Rewrite it correctly.<details><summary>Answer</summary><p>The shell treats <code>&gt;</code> as redirection: it creates or overwrites a file named after the value of <code>$b</code>, and the command <code>[ "$a" ]</code> returns true if <code>a</code> is not empty. Correct versions: <code>[ "$a" \&gt; "$b" ]</code> or <code>[[ $a &gt; $b ]]</code> to compare strings; for numbers use <code>-gt</code> or <code>(( a &gt; b ))</code>.</p></details></li>
+<li>Name two features <code>[[ ]]</code> has that <code>test</code> lacks, and explain why <code>[[ ]]</code> is safer with empty variables.<details><summary>Answer</summary><p>Regex matching with <code>=~</code> and wildcard pattern matching with <code>==</code>. <code>[[ ]]</code> is shell syntax, not a command that takes arguments, so it does not word-split variables; an empty variable is still a valid empty string and does not leave the expression missing an operand.</p></details></li>
+<li>Inside <code>(( ))</code>, which values count as true? Why is no <code>$</code> needed inside?<details><summary>Answer</summary><p>Nonzero values are true (in which case the command returns exit status 0). Because <code>(( ))</code> is shell syntax that works only with integers, it recognizes variable names directly without needing parameter expansion.</p></details></li>
+<li>How does the <code>report_home_space</code> function tell root apart from an ordinary user?<details><summary>Answer</summary><p>It uses <code>[[ $(id -u) -eq 0 ]]</code>: <code>id -u</code> prints the effective UID, and root always has UID 0. If it is root, it reports <code>du -sh /home/*</code>; otherwise, only <code>du -sh $HOME</code>.</p></details></li>
+</ol>
+</div>
+<div class="ex"><h4>Exercises (5)</h4><ol>
+<li><div class="q"><span class="num">Exercise 1</span><span class="txt">Write a script that checks whether a path is a file, a directory, or doesn't exist.</span><span class="lv lv1">Basic</span></div><details><summary>Show solution</summary><pre><code>#!/bin/bash
+p="$1"
+if [[ -f "$p" ]]; then echo "file"
+elif [[ -d "$p" ]]; then echo "directory"
+else echo "does not exist"
+fi</code></pre></details></li>
+<li><div class="q"><span class="num">Exercise 2</span><span class="txt">Run <code>ls /etc; echo $?</code> and then <code>ls /nonexistent; echo $?</code>. How do the values differ?</span><span class="lv lv1">Basic</span></div><details><summary>Show solution</summary><pre><code><span class="c"># 0 = success; nonzero (usually 2 for ls) = error.</span></code></pre></details></li>
+<li><div class="q"><span class="num">Exercise 3</span><span class="txt">Check whether an integer is negative/positive/zero and even/odd using <code>(( ))</code>.</span><span class="lv lv2">Intermediate</span></div><details><summary>Show solution</summary><pre><code>INT=-5
+if ((INT == 0)); then echo "zero"
+else
+  ((INT &lt; 0)) &amp;&amp; echo "negative" || echo "positive"
+  ((INT % 2 == 0)) &amp;&amp; echo "even" || echo "odd"
+fi</code></pre></details></li>
+<li><div class="q"><span class="num">Exercise 4</span><span class="txt">One command line: create the <code>temp</code> directory if it doesn't exist, then change into it.</span><span class="lv lv2">Intermediate</span></div><details><summary>Show solution</summary><pre><code><span class="p">$ </span>[[ -d temp ]] || mkdir temp; cd temp
+<span class="c"># or: mkdir -p temp &amp;&amp; cd temp</span></code></pre></details></li>
+<li><div class="q"><span class="num">Exercise 5</span><span class="txt">Check whether the variable <code>x</code> is an integer (possibly negative) using a regex inside <code>[[ ]]</code>.</span><span class="lv lv3">Advanced</span></div><details><summary>Show solution</summary><pre><code>if [[ "$x" =~ ^-?[0-9]+$ ]]; then
+  echo "integer"
+else
+  echo "not an integer"
+fi</code></pre></details></li>
+</ol></div>
+</section>
+</div>
+</main>
+
+<footer>Based on <i>The Linux Command Line: A Complete Introduction</i> (William E. Shotts, Jr., No Starch Press, 2012). Progress is stored in your browser only.</footer>
+</div>
+
+<script>
+(function(){
+  var KEY='course-linux-command-line-v1', UNIT='chapters', done={};
+  try{done=JSON.parse(localStorage.getItem(KEY)||'{}')||{};}catch(e){}
+  var secs=document.querySelectorAll('section.ch');
+  function update(){
+    var c=0; secs.forEach(function(s){if(done[s.id])c++;});
+    document.getElementById('count').textContent=c+'/'+secs.length+' '+UNIT;
+    document.getElementById('bar').style.width=(secs.length?c/secs.length*100:0)+'%';
+  }
+  secs.forEach(function(s){
+    var cb=s.querySelector('.ch-head input'), a=document.querySelector('nav a[href="#'+s.id+'"]');
+    if(!cb) return;
+    cb.checked=!!done[s.id]; if(a) a.classList.toggle('done',cb.checked);
+    cb.addEventListener('change',function(){
+      done[s.id]=cb.checked; if(a) a.classList.toggle('done',cb.checked);
+      try{localStorage.setItem(KEY,JSON.stringify(done));}catch(e){}
+      update();
+    });
+  });
+  function all(o){document.querySelectorAll('.ex details, ol.quiz details').forEach(function(d){d.open=o;});}
+  document.getElementById('openAll').addEventListener('click',function(){all(true);});
+  document.getElementById('closeAll').addEventListener('click',function(){all(false);});
+  update();
+})();
+</script>

@@ -1,0 +1,17 @@
+@@ c1
+?1 Type a meaningless command such as <code>kaekfjaeifj</code>. What does the shell report? Then use the ↑ key to bring back the previous command.
+$ kaekfjaeifj
+bash: kaekfjaeifj: command not found
+# Press ↑ to bring back the command you just typed, and ↑ again to go further back in the history.
+?1 Display the calendar for the whole of this year, then the calendar for February 2028.
+$ cal -y        # or: cal 2026
+$ cal 2 2028
+?2 View disk space and memory in an easy-to-read form (K, M, G).
+$ df -h
+$ free -h
+?2 Does your prompt end with <code>$</code> or <code>#</code>? Which commands tell you which user you are logged in as and what the machine is called?
+$ whoami
+$ hostname
+# "$" = regular user, "#" = root
+?3 Print the date and time in the format <code>2026-11-26 14:05</code>. (Hint: <code>man date</code>, the FORMAT section.)
+$ date +"%Y-%m-%d %H:%M"

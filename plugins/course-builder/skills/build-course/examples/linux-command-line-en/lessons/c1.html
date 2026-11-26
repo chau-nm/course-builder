@@ -1,0 +1,165 @@
+<p>This is the shortest chapter in the book (only 4 pages), but it lays the foundation for everything that follows. The goal of the chapter: <b>understand who you are actually talking to when you type a command</b>, and get comfortable with your first steps on the command line: reading the prompt, typing commands, using the history, running a few simple commands and ending the session.</p>
+<p>Beginners tend to call the whole thing “the black screen”. But if you can't tell the parts inside it apart, you will later struggle to understand why a keyboard shortcut works in one place but not in another, or why a command is “not found”.</p>
+
+<h4>1. The big picture: terminal, shell, kernel</h4>
+<p>When you type a command, <b>three layers</b> actually work together:</p>
+<pre class="diagram"><code> You press keys
+     │
+     ▼
+┌─────────────────────┐
+│ Terminal emulator   │  The window that displays text and receives your keystrokes
+│ (GNOME Terminal,    │
+│  Konsole…)          │
+└─────────┬───────────┘
+          │ passes on each character
+          ▼
+┌─────────────────────┐
+│ Shell (bash)        │  Reads the command line, parses it, finds the program,
+│                     │  asks the operating system to run it
+└─────────┬───────────┘
+          ▼
+┌─────────────────────┐
+│ Kernel (OS core)    │  Actually runs programs, manages files and RAM
+└─────────────────────┘</code></pre>
+<ul>
+<li>The <b>terminal emulator</b> is just “the screen and the keyboard”. It does not understand commands. The name “emulator” dates back to the mainframe era: people used to work at real <i>terminal</i> devices (a screen and keyboard wired to a central computer). Today, a piece of software emulates that device. KDE uses <code>konsole</code>, GNOME uses <code>gnome-terminal</code>, and the menu usually just says “Terminal”. There are many different terminals, but they all do the same job: give you access to the shell.</li>
+<li>The <b>shell</b> is “the interpreter”. The book defines it this way: the shell is a program that takes commands from the keyboard and passes them to the operating system to carry out. So when people say “the command line”, they really mean the shell.</li>
+<li>The <b>kernel</b> is the core that does the real work: running programs, reading and writing disks, allocating memory.</li>
+</ul>
+<div class="note">Understanding these three layers tells you which shortcuts are handled by the <b>terminal</b> (copy/paste, enlarging text, opening a new tab) and which are handled by the <b>shell</b> (command history, editing the command line, file name completion). To change one of them, go to the settings of the right program.</div>
+
+<h4>2. What is bash, and where did it come from?</h4>
+<p>The original Unix shell is <b><code>sh</code></b>, written by Steve Bourne, which is why it is also called the <i>Bourne shell</i>. The GNU Project wrote an improved replacement and named it <b>bash = Bourne Again SHell</b>. It's a pun: “Bourne again” sounds like “born again”.</p>
+<p>Nearly every Linux distribution (Ubuntu, Fedora, Debian…) uses bash as its default shell. Other shells exist, such as <code>zsh</code>, <code>fish</code> and <code>dash</code>, but this whole book uses bash. Check your shell:</p>
+<pre><code><span class="p">$ </span>echo $SHELL
+/bin/bash
+<span class="p">$ </span>bash --version
+GNU bash, version 5.2.21(1)-release …</code></pre>
+
+<h4>3. Reading the prompt</h4>
+<p>When you open a terminal, you see a line like this:</p>
+<pre><code>[me@linuxbox ~]$</code></pre>
+<p>This is the <b>shell prompt</b>: it appears whenever the shell is ready to accept a command. Its appearance can vary between distributions (Ubuntu shows it as <code>me@linuxbox:~$</code>), but it usually contains these parts:</p>
+<div class="tbl"><table>
+<tr><th>Part</th><th>Meaning</th></tr>
+<tr><td><code>me</code></td><td>The name of the logged-in user</td></tr>
+<tr><td><code>@linuxbox</code></td><td>The machine name</td></tr>
+<tr><td><code>~</code></td><td>The directory you are in. <code>~</code> is your home directory (covered in detail in chapter 2)</td></tr>
+<tr><td><code>$</code></td><td>You are a <b>regular user</b></td></tr>
+<tr><td><code>#</code> (instead of <code>$</code>)</td><td>You have <b>administrator (root/superuser) privileges</b></td></tr>
+</table></div>
+<div class="warn">When the prompt ends with <code>#</code>, every command you type has full power over the system: deleting system files, changing configuration, with nothing to stop it. Make a habit of <b>glancing at the prompt before pressing Enter</b>, especially when working on a server.</div>
+
+<h4>4. Your first command and what happens inside</h4>
+<p>The book has you try typing some gibberish:</p>
+<pre><code><span class="p">$ </span>kaekfjaeifj
+bash: kaekfjaeifj: command not found
+<span class="p">$ </span></code></pre>
+<p>When you press Enter, the shell roughly does the following:</p>
+<ol>
+<li>Reads the line you typed and splits it into “words” at the spaces. The first word is the <b>command name</b>; the following words are options and arguments.</li>
+<li>Works out what that name is, in this order: an <i>alias</i>? a command built into the shell (a <i>builtin</i>)? a function? or a program file in one of the directories listed in the <code>PATH</code> variable?</li>
+<li>It isn't found anywhere, so the shell reports <code>command not found</code> and shows the prompt again <b>so you can try again</b>.</li>
+</ol>
+<p>Every command returns a number when it finishes, called its <b>exit status</b>. You can see the exit status of the last command with <code>$?</code>:</p>
+<pre><code><span class="p">$ </span>kaekfjaeifj
+bash: kaekfjaeifj: command not found
+<span class="p">$ </span>echo $?
+127          <span class="c"># conventional code: "command not found"</span>
+<span class="p">$ </span>date
+Thu Nov 26 14:05:12 +07 2026
+<span class="p">$ </span>echo $?
+0            <span class="c"># 0 = success</span></code></pre>
+<p>The idea that “0 means success, anything else means an error” is very important. Chapter 27 uses it to write <code>if</code> statements in scripts.</p>
+<div class="note">The lesson here: <b>the shell doesn't guess what you mean.</b> Get one character wrong and the shell won't understand, but it won't do anything either. A <code>command not found</code> error is completely harmless.</div>
+
+<h4>5. Command history and moving the cursor</h4>
+<ul>
+<li>The <b><kbd>↑</kbd> key</b> brings back the command you just typed; keep pressing it to go further back. The <b><kbd>↓</kbd> key</b> goes the other way. This feature is called <b>command history</b>. According to the book, most Linux distributions remember about the last <b>500 commands</b> by default (newer ones often keep 1000 or more). Bash saves the history to the hidden file <code>~/.bash_history</code> when you exit.</li>
+<li>The <b><kbd>←</kbd> <kbd>→</kbd> keys</b> move the cursor to any position on the command line so you can edit it, without deleting and retyping.</li>
+</ul>
+<p>A common situation: you type a long command and get one letter wrong in the middle. Press <kbd>↑</kbd>, use <kbd>←</kbd> to reach the mistake, fix it, then press Enter. <b>You don't need to move the cursor back to the end of the line before pressing Enter</b>: the shell always takes the whole line.</p>
+<p>Chapter 8 teaches many more powerful shortcuts, such as <kbd>Ctrl</kbd>+<kbd>A</kbd> to jump to the start of the line or <kbd>Ctrl</kbd>+<kbd>R</kbd> to search the history.</p>
+
+<h4>6. The mouse, copy/paste and the Ctrl-C trap</h4>
+<p>This is where people used to Windows stumble the most.</p>
+<ul>
+<li>In a terminal, <b><kbd>Ctrl</kbd>+<kbd>C</kbd> is not copy.</b> To the shell, <kbd>Ctrl</kbd>+<kbd>C</kbd> means <b>“interrupt the running program”</b>. This convention predates Windows by a long time. If you press <kbd>Ctrl</kbd>+<kbd>C</kbd> halfway through typing, the shell discards that line and shows a new prompt. <kbd>Ctrl</kbd>+<kbd>V</kbd> isn't paste either.</li>
+<li><b>The right way to copy/paste</b> in most Linux terminals: <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>, or use the right-click menu.</li>
+<li><b>The traditional X Window System way</b> (X is the machinery behind the graphical desktop), which the book introduces: just highlighting text (dragging with the left mouse button or double-clicking a word) copies it into a separate buffer. Press the <b>middle mouse button</b> (the scroll wheel) to paste it at the cursor. Once you get used to it, this is very fast.</li>
+<li>The book also mentions <b>“focus follows mouse”</b> mode: a window receives your keystrokes as soon as the mouse moves over it, without clicking. GNOME/KDE use “click to focus” by default, like Windows. The author finds “focus follows mouse” handy when working with many terminal windows; you can turn it on in your window manager's settings. It's a matter of preference, not a requirement.</li>
+</ul>
+
+<h4>7. Your first four commands and how to read their output</h4>
+<p>Try typing each command. Beyond just typing them, practise <b>reading and understanding the output</b>, because that is the real skill.</p>
+<p><b><code>date</code></b>: shows the current date and time.</p>
+<pre><code><span class="p">$ </span>date
+Thu Nov 26 14:05:12 +07 2026</code></pre>
+<p><b><code>cal</code></b>: shows a calendar for the current month, with today highlighted. On some newer distributions you need to install the package that provides it (Ubuntu: <code>ncal</code>).</p>
+<pre><code><span class="p">$ </span>cal
+   November 2026
+Su Mo Tu We Th Fr Sa
+ 1  2  3  4  5  6  7
+ 8  9 10 11 12 13 14
+…</code></pre>
+<p><b><code>df</code></b> (<i>disk free</i>): free space on your drives.</p>
+<pre><code><span class="p">$ </span>df
+Filesystem   1K-blocks     Used Available Use% Mounted on
+/dev/sda2     15115452  5012392   9949716  34% /
+/dev/sda5     59631908 26545424  30008432  47% /home
+/dev/sda1       147764    17370    122765  13% /boot
+tmpfs           256856        0    256856   0% /dev/shm</code></pre>
+<ul>
+<li><code>Filesystem</code>: the disk partition. <code>/dev/sda2</code> means the first disk (<code>sda</code>), partition number 2.</li>
+<li><code>1K-blocks</code>, <code>Used</code>, <code>Available</code>: total, used and free space, counted in 1 KB blocks, so the numbers are long and hard to read.</li>
+<li><code>Use%</code>: the percentage used.</li>
+<li><code>Mounted on</code>: the directory in the directory tree where that partition is attached (chapters 2 and 15 explain what “mounting” means).</li>
+<li><code>tmpfs</code>: a file system that lives in RAM, not on a real disk.</li>
+</ul>
+<p>Numbers in KB are hard to read, so add the <code>-h</code> (<i>human-readable</i>) option:</p>
+<pre><code><span class="p">$ </span>df -h
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2        15G  4.8G  9.5G  34% /</code></pre>
+<p><b><code>free</code></b>: the amount of RAM and swap.</p>
+<pre><code><span class="p">$ </span>free -h
+               total        used        free      shared  buff/cache   available
+Mem:            15Gi       4.1Gi       1.2Gi       320Mi        10Gi        11Gi
+Swap:          2.0Gi          0B       2.0Gi</code></pre>
+<ul>
+<li><code>free</code> looks very small, but <b>that doesn't mean the machine is running out of RAM</b>. Linux uses idle RAM as a disk cache (<code>buff/cache</code>) to speed things up, and gives it back as soon as a program needs it.</li>
+<li>The column to look at is <code>available</code>: the amount of RAM actually still usable by new programs.</li>
+<li><code>Swap</code> is an area on disk used as “extra RAM” when the real RAM is full. Heavy swap usage is usually a sign that the machine is short of RAM.</li>
+</ul>
+<p class="tip">The <code>free</code> output in the book (2012) has a <code>-/+ buffers/cache</code> line; newer versions have merged it into the <code>available</code> column shown above.</p>
+
+<h4>8. Ending the session and the “console behind the curtain”</h4>
+<p>There are three ways to end a terminal session:</p>
+<ul>
+<li>Type the <code>exit</code> command.</li>
+<li>Press <kbd>Ctrl</kbd>+<kbd>D</kbd> on an empty line. This key means “end of input” (end of file); the shell takes it to mean you have nothing more to type.</li>
+<li>Close the terminal window.</li>
+</ul>
+<p><b>Virtual consoles:</b> even when no terminal is open, Linux keeps several command-line sessions running behind the graphical desktop. Press <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>F1</kbd> through <kbd>F6</kbd> to switch to one: you will see a text screen asking you to log in with a user name and password. Switch between consoles with <kbd>Alt</kbd>+<kbd>F1</kbd>…<kbd>F6</kbd>. The book says you return to the graphical desktop with <kbd>Alt</kbd>+<kbd>F7</kbd>; on many newer distributions the graphical desktop is on <kbd>F1</kbd> or <kbd>F2</kbd>.</p>
+<div class="note">Virtual consoles are a lifesaver when the graphical desktop freezes: you can still switch to a console, log in, find and kill the program causing the freeze (chapter 10) without rebooting the machine.</div>
+
+<h4>Common beginner mistakes</h4>
+<ol>
+<li><b>Pressing Ctrl-C to copy.</b> The running command gets interrupted, or the line you were typing disappears. Use <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd>, or highlight the text and press the middle mouse button to paste.</li>
+<li><b>Pressing Ctrl-S out of a “save” habit.</b> The terminal seems frozen: nothing you type shows up. In fact <kbd>Ctrl</kbd>+<kbd>S</kbd> only <i>pauses the output</i>; what you type is still received. Press <kbd>Ctrl</kbd>+<kbd>Q</kbd> to get the terminal going again.</li>
+<li><b>Getting upper/lower case wrong.</b> <code>Date</code> and <code>DATE</code> both report <code>command not found</code>, because Linux is fully case-sensitive, for command names and file names alike.</li>
+<li><b>Not noticing the <code>#</code> in the prompt</b> and acting carelessly while you are root. Only use root privileges when you really need them (chapter 9 teaches <code>sudo</code>).</li>
+<li><b>Panicking at <code>command not found</code>.</b> This error is harmless. Check your spelling, or the program may simply not be installed yet (chapter 14).</li>
+<li><b>Misreading the <code>free</code> output</b> and thinking the machine is out of RAM because the <code>free</code> column is small. Look at the <code>available</code> column instead.</li>
+<li><b>Thinking the terminal and the shell are the same thing</b>, then trying to change shortcuts or fonts in the wrong place. Fonts, colours and copy/paste are the terminal's job; command history and command-line editing are the shell's job.</li>
+</ol>
+
+<h4>Check yourself</h4>
+<ol class="quiz">
+<li>How does a terminal emulator differ from a shell? When you type a wrong command, “who” reports the error?<details><summary>Answer</summary><p>The terminal emulator only displays text and receives keystrokes; the shell (bash) is what reads, parses and executes commands. The message <code>bash: …: command not found</code> comes from the shell; the terminal merely displays that line.</p></details></li>
+<li>Why is the default shell on Linux called “bash”?<details><summary>Answer</summary><p>Bash stands for Bourne Again SHell: an improved replacement for <code>sh</code>, the original Unix shell written by Steve Bourne. The name is a pun on “born again”.</p></details></li>
+<li>What does the prompt <code>root@server:/etc#</code> tell you? What should you be careful about?<details><summary>Answer</summary><p>You are logged in as the user <code>root</code>, on a machine named <code>server</code>, in the <code>/etc</code> directory, and the <code>#</code> confirms you have administrator privileges. Every command has full power, so check carefully before pressing Enter, especially commands that delete or edit configuration files in <code>/etc</code>.</p></details></li>
+<li>What does Ctrl-C do in a terminal? How do you copy text?<details><summary>Answer</summary><p>Ctrl-C sends a signal that interrupts the running program (or discards the line you are halfway through typing). To copy, use Ctrl-Shift-C (and paste with Ctrl-Shift-V), or highlight the text and press the middle mouse button to paste.</p></details></li>
+<li>What number does <code>echo $?</code> print after a successful command? And after <code>command not found</code>?<details><summary>Answer</summary><p>A successful command returns <code>0</code>. When a command isn't found, bash returns <code>127</code>. Any non-zero value means an error.</p></details></li>
+<li>The terminal suddenly stops showing what you type. What do you suspect, and how do you fix it?<details><summary>Answer</summary><p>Most likely you accidentally pressed Ctrl-S, which pauses the terminal's output. Press Ctrl-Q to resume. Note that anything you typed while it was paused is still received by the shell and will appear (or be executed, if you pressed Enter).</p></details></li>
+<li>The output of <code>free -h</code> shows only 300Mi <code>free</code> but 9Gi <code>available</code>. Is the machine short of RAM?<details><summary>Answer</summary><p>No. Linux uses idle RAM as a disk cache (buff/cache) and gives it back when programs need it. The RAM actually still usable is the <code>available</code> column: 9Gi.</p></details></li>
+</ol>
