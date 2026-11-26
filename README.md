@@ -14,24 +14,59 @@ built from *The Linux Command Line* by William Shotts. Open `linux-command-line.
 
 ## Install
 
+The repository is a Claude Code plugin marketplace, so you install it straight from GitHub.
+
 In Claude Code:
 
 ```
-/plugin marketplace add ~/Projects/course-builder
+/plugin marketplace add chau-nm/course-builder
 /plugin install course-builder@course-builder
 ```
 
 Or from a terminal:
 
 ```bash
-claude plugin marketplace add ~/Projects/course-builder
+claude plugin marketplace add chau-nm/course-builder
 ```
 
 ```bash
 claude plugin install course-builder@course-builder
 ```
 
-After changing the plugin, refresh the installed copy with `/plugin marketplace update course-builder`.
+Start a new Claude Code session afterwards so the skill is loaded. Check it with `/plugin` (the plugin should be listed
+as enabled).
+
+Requirements: Python 3 (build and validate scripts), and for books `pdftotext` from poppler
+(`sudo apt install poppler-utils`, `sudo dnf install poppler-utils`, or `brew install poppler`). Node.js is optional;
+when present, the validator also checks the page's script syntax.
+
+### Update
+
+```
+/plugin marketplace update course-builder
+```
+
+Then start a new session to pick up the new version.
+
+### Uninstall
+
+```
+/plugin uninstall course-builder@course-builder
+/plugin marketplace remove course-builder
+```
+
+### Develop locally
+
+Clone the repository and add your local copy as the marketplace instead, so edits take effect without pushing:
+
+```bash
+git clone https://github.com/chau-nm/course-builder.git
+```
+
+```
+/plugin marketplace add ./course-builder
+/plugin install course-builder@course-builder
+```
 
 ## Use
 
